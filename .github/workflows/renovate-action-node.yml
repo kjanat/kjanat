@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 15
     steps: &validation
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with: { node-version: "24" }
       - name: refresh the runner-selected major
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
