@@ -85,12 +85,5 @@
 		"npm:dprint-plugin-malva@0.16.1",
 		"npm:dprint-plugin-markup@0.28.0",
 		"npm:dprint-plugin-yaml@0.6.0"
-	],
-	"exec": {
-		"playWithFire": true,
-		"commands": [{
-			"command": "rustfmt",
-			"exts": ["rs"]
-		}]
-	}
+	]
 }
