@@ -1,5 +1,5 @@
 {
-	"description": "Follow the Node runtimes accepted by actions/runner, aligning action.yml, the root Node tool pin and @types/node.",
+	"description": "Follow the Node runtimes accepted by actions/runner, aligning action.yml, the root Node tool pin, devEngines.runtime and @types/node.",
 	"customDatasources": {
 		"github-action-node": {
 			"defaultRegistryUrlTemplate": "https://raw.githubusercontent.com/actions/runner/refs/heads/main/src/Runner.Worker/ActionManifestManager.cs",
@@ -35,6 +35,19 @@
 		{
 			"matchManagers": ["asdf", "mise", "nodenv", "nvm"],
 			"matchFileNames": ["/^\\.(tool-versions|node-version|nvmrc|mise\\.toml)$/", "/^mise\\.toml$/"],
+			"matchDatasources": ["node-version"],
+			"matchPackageNames": ["node"],
+			"overrideDatasource": "custom.github-action-node",
+			"overridePackageName": "{{{packageName}}}@{{{currentValue}}}",
+			"registryUrls": [],
+			"versioning": "npm",
+			"rollbackPrs": true,
+			"matchCurrentValue": "/^v?[1-9][0-9]*(?:\\.[0-9]+){0,2}$/"
+		},
+		{
+			"matchManagers": ["npm"],
+			"matchFileNames": ["/^package\\.json$/"],
+			"matchDepTypes": ["devEngines.runtime"],
 			"matchDatasources": ["node-version"],
 			"matchPackageNames": ["node"],
 			"overrideDatasource": "custom.github-action-node",
