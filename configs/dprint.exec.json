@@ -1,5 +1,5 @@
 {
-	"$schema": "../schemas/dprint.schema.json",
+	"$schema": "https://raw.githubusercontent.com/kjanat/kjanat/master/schemas/dprint.schema.json",
 	"exec": {
 		"cwd": "${configDir}",
 		"playWithFire": true,
