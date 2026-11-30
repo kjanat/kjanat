@@ -87,7 +87,6 @@
 		"npm:dprint-plugin-yaml@0.6.0"
 	],
 	"exec": {
-		"playWithFire": true,
 		"commands": [{
 			"command": "rustfmt",
 			"exts": ["rs"]
