@@ -1,16 +1,37 @@
 {
-	"description": "Follow the Node major declared in the repository's root action.yml (runs.using) for the root Node tool pin and @types/node.",
+	"description": "Follow the newest JavaScript action runtime documented by GitHub, aligning action.yml, the root Node tool pin and @types/node.",
 	"customDatasources": {
 		"github-action-node": {
-			"defaultRegistryUrlTemplate": "file://action.yml",
-			"format": "yaml",
+			"defaultRegistryUrlTemplate": "https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax.md",
+			"format": "plain",
 			"transformTemplates": [
-				"{\"target\": $match(runs.using, /^node[1-9][0-9]*$/) ? $substring(runs.using, 4) & \".0.0\" : null, \"current\": $replace(\"{{{currentValue}}}\", /^[\\^v]/, \"\")}",
+				"($section := $substringBefore($substringAfter($join(releases.version, \"\\n\"), \"### `runs.using` for JavaScript actions\\n\"), \"\\n### \"); $majors := $match($section, /^[-*] Use `node([1-9][0-9]*)` for Node\\.js v([1-9][0-9]*)\\.$/m)[groups[0] = groups[1]].$number(groups[0]); {\"target\": $max($majors) ? $string($max($majors)) & \".0.0\" : null, \"current\": $replace(\"{{{currentValue}}}\", /^[\\^v]/, \"\")})",
 				"($parts := $split(current, \".\"); target and $match(current, /^[1-9][0-9]*(\\.[0-9]+){0,2}$/) ? {\"releases\": $map($distinct([$number($parts[0]) <= $number($substringBefore(target, \".\")) ? $join([$parts[0], $parts[1] ? $parts[1] : \"0\", $parts[2] ? $parts[2] : \"0\"], \".\") : target, target]), function($v) { {\"version\": $v} })[]} : {\"releases\": []})"
 			]
 		}
 	},
+	"customManagers": [
+		{
+			"customType": "regex",
+			"managerFilePatterns": ["/^action\\.ya?ml$/"],
+			"matchStrings": [
+				"(?:^|\\r?\\n)runs:[ \\t]*(?:#[^\\r\\n]*)?\\r?\\n(?:[ \\t]*(?:#[^\\r\\n]*)?\\r?\\n)*[ \\t]+using:[^\\r\\n]*",
+				"\\r?\\n[ \\t]+using:[ \\t]*[\\'\"]?node(?<currentValue>[1-9][0-9]*)[\\'\"]?[ \\t]*(?:#[^\\r\\n]*)?$"
+			],
+			"depNameTemplate": "GitHub Actions Node runtime",
+			"datasourceTemplate": "custom.github-action-node",
+			"versioningTemplate": "npm",
+			"matchStringsStrategy": "recursive"
+		}
+	],
 	"packageRules": [
+		{
+			"matchDatasources": ["custom.github-action-node"],
+			"groupName": "GitHub Action Node runtime",
+			"rangeStrategy": "replace",
+			"automerge": false,
+			"autoReplaceGlobalMatch": false
+		},
 		{
 			"matchManagers": ["asdf", "mise", "nodenv", "nvm"],
 			"matchFileNames": ["/^\\.(tool-versions|node-version|nvmrc|mise\\.toml)$/", "/^mise\\.toml$/"],
@@ -18,8 +39,6 @@
 			"matchPackageNames": ["node"],
 			"overrideDatasource": "custom.github-action-node",
 			"versioning": "npm",
-			"rangeStrategy": "replace",
-			"groupName": "GitHub Action Node runtime",
 			"rollbackPrs": true,
 			"matchCurrentValue": "/^v?[1-9][0-9]*(?:\\.[0-9]+){0,2}$/"
 		},
@@ -29,8 +48,6 @@
 			"matchDatasources": ["npm"],
 			"matchPackageNames": ["@types/node"],
 			"overrideDatasource": "custom.github-action-node",
-			"rangeStrategy": "replace",
-			"groupName": "GitHub Action Node runtime",
 			"versioning": "npm",
 			"rollbackPrs": true,
 			"matchCurrentValue": "/^\\^?[1-9][0-9]*(?:\\.[0-9]+){0,2}$/"
