@@ -1,0 +1,39 @@
+{
+	"description": "Follow the Node major declared in the repository's root action.yml (runs.using) for the root Node tool pin and @types/node.",
+	"customDatasources": {
+		"github-action-node": {
+			"defaultRegistryUrlTemplate": "file://action.yml",
+			"format": "yaml",
+			"transformTemplates": [
+				"{\"target\": $match(runs.using, /^node[1-9][0-9]*$/) ? $substring(runs.using, 4) & \".0.0\" : null, \"current\": $replace(\"{{{currentValue}}}\", /^[\\^v]/, \"\")}",
+				"($parts := $split(current, \".\"); target and $match(current, /^[1-9][0-9]*(\\.[0-9]+){0,2}$/) ? {\"releases\": $map($distinct([$number($parts[0]) <= $number($substringBefore(target, \".\")) ? $join([$parts[0], $parts[1] ? $parts[1] : \"0\", $parts[2] ? $parts[2] : \"0\"], \".\") : target, target]), function($v) { {\"version\": $v} })[]} : {\"releases\": []})"
+			]
+		}
+	},
+	"packageRules": [
+		{
+			"matchManagers": ["asdf", "mise", "nodenv", "nvm"],
+			"matchFileNames": ["/^\\.(tool-versions|node-version|nvmrc|mise\\.toml)$/", "/^mise\\.toml$/"],
+			"matchDatasources": ["node-version"],
+			"matchPackageNames": ["node"],
+			"overrideDatasource": "custom.github-action-node",
+			"versioning": "npm",
+			"rangeStrategy": "replace",
+			"groupName": "GitHub Action Node runtime",
+			"rollbackPrs": true,
+			"matchCurrentValue": "/^v?[1-9][0-9]*(?:\\.[0-9]+){0,2}$/"
+		},
+		{
+			"matchManagers": ["npm"],
+			"matchFileNames": ["/^package\\.json$/"],
+			"matchDatasources": ["npm"],
+			"matchPackageNames": ["@types/node"],
+			"overrideDatasource": "custom.github-action-node",
+			"rangeStrategy": "replace",
+			"groupName": "GitHub Action Node runtime",
+			"versioning": "npm",
+			"rollbackPrs": true,
+			"matchCurrentValue": "/^\\^?[1-9][0-9]*(?:\\.[0-9]+){0,2}$/"
+		}
+	]
+}
