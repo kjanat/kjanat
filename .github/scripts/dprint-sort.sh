@@ -65,7 +65,7 @@ REORDER='
   | ($c.plugins // []) as $p
   | ( ([$p[] | select(test("kjanat"))]      | sort)
     + ([$p[] | select(test("kjanat") | not)] | sort) ) as $sortedPlugins
-  | {"$schema": $schemaUrl}
+  | {"$schema": (if ($c | has("$schema")) then $c["$schema"] else $schemaUrl end)}
     + (($globals + $kjBlocks + $otherBlocks) | from_entries)
     + (if ($c | has("excludes")) then {excludes: $c.excludes} else {} end)
     + (if ($c | has("plugins"))  then {plugins:  $sortedPlugins} else {} end)

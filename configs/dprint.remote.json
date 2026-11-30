@@ -1,5 +1,5 @@
 {
-	"$schema": "https://raw.githubusercontent.com/kjanat/kjanat/master/schemas/dprint.schema.json",
+	"$schema": "../schemas/dprint.schema.json",
 	"useTabs": true,
 	"indentWidth": 2,
 	"newLineKind": "lf",
