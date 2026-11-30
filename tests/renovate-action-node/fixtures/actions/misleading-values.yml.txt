@@ -1,0 +1,18 @@
+name: node20 compatibility examples
+description: |
+  runs:
+    using: node20
+  Neither this example nor the 20 below is action metadata.
+# runs:
+#   using: node20
+inputs:
+  runtime:
+    description: An input named runtime is not the action runtime.
+    default: node20
+runs:
+  main: dist/node20.js
+  pre: setup-node20.js
+  pre-if: >-
+    contains('node20', '20')
+  using: node20 # Keep this node20 mention.
+  post: cleanup-node20.js

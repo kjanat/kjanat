@@ -1,0 +1,6 @@
+name: Block action
+description: The fields deliberately precede using.
+runs:
+  main: dist/index.js
+  pre: setup.js
+  using: node20

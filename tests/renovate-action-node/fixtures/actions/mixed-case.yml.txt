@@ -1,0 +1,5 @@
+name: Case insensitive runtime
+description: The Actions runner compares the runtime ignoring case.
+runs:
+  using: NoDe20
+  main: dist/index.js

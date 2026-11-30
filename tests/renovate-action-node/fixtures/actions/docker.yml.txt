@@ -1,0 +1,5 @@
+name: Docker action
+description: Node inside the image does not make runs.using a Node runtime.
+runs:
+  using: docker
+  image: docker://node:20

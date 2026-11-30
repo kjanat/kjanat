@@ -45,7 +45,8 @@ jobs:
           - kjanat/shellcheck-rs
           - kjanat/tree-sitter-ldap-schema
           - kjanat/tree-sitter-ldif
-          - kjanat/vw
+          # See https://github.com/kjanat/kprint/issues/115
+          # - kjanat/vw
           - kjanat/zed-ldap
     steps:
       - uses: actions/checkout@v7

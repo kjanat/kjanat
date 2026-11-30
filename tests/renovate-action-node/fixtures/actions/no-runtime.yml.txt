@@ -1,0 +1,9 @@
+name: Missing runtime
+description: |
+  runs:
+    using: node20
+inputs:
+  runtime:
+    default: node20
+runs:
+  main: dist/node20.js

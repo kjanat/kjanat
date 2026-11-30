@@ -1,0 +1,3 @@
+name: Flow mapping
+description: Commas inside quoted strings are not mapping separators.
+runs: { main: "dist/a,b.js", using: node20 }

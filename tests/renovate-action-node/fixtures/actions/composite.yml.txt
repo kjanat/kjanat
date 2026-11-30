@@ -1,0 +1,8 @@
+name: Composite action with misleading text
+description: A nested node20 example does not make this a JavaScript action.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        echo 'runs: { using: node20 }'
