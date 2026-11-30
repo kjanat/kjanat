@@ -55,6 +55,15 @@ test('ignores braces and nested quoted expressions in interpolated strings', () 
 	assert.equal(parseRunnerNodeMajor(changed), 24);
 });
 
+test('accepts doubled quotes in verbatim strings and identifies real raw strings', () => {
+	const anchor = 'var runsMapping = inputsToken.AssertMapping("runs");';
+	assert.equal(parseRunnerNodeMajor(source.replace(anchor, `${anchor}\nTrace.Info(@"""");`)), 24);
+	assert.throws(
+		() => parseRunnerNodeMajor(source.replace(anchor, `${anchor}\nTrace.Info("""raw""");`)),
+		/unsupported raw string literal/,
+	);
+});
+
 test('rejects a missing or changed acceptance contract', () => {
 	assert.throws(() => parseRunnerNodeMajor(''), /empty source/);
 	assert.throws(() => parseRunnerNodeMajor(null), /empty source/);
@@ -80,6 +89,30 @@ test('fails closed when the acceptance condition includes a new kind of check', 
 		() => parseRunnerNodeMajor(source.replace(node24, `${node24} || IsNewNodeRuntime(usingToken)`)),
 		/acceptance branch/,
 	);
+});
+
+test('rejects an unrecognised sibling branch that returns Node execution data', () => {
+	const composite = 'else if (string.Equals(usingToken.Value, "composite", StringComparison.OrdinalIgnoreCase))';
+	const changed = source.replace(
+		composite,
+		`else if (StringComparer.OrdinalIgnoreCase.Equals(usingToken.Value, "node26"))
+		{
+			return new NodeJSActionExecutionData() { NodeVersion = usingToken.Value };
+		}
+		${composite}`,
+	);
+	assert.throws(() => parseRunnerNodeMajor(changed), /outside a recognised Node runtime acceptance branch/);
+});
+
+test('validates NodeVersion on the returned object rather than another object in the branch', () => {
+	const changed = source
+		.replace('NodeVersion = usingToken.Value', 'NodeVersion = "node20"')
+		.replace(
+			'return new NodeJSActionExecutionData()',
+			'var diagnostic = new NodeJSActionExecutionData() { NodeVersion = usingToken.Value };\n' +
+				'return new NodeJSActionExecutionData()',
+		);
+	assert.throws(() => parseRunnerNodeMajor(changed), /accepted runtime value/);
 });
 
 test('rejects ambiguous runtime acceptance branches', () => {

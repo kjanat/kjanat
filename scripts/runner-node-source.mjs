@@ -31,7 +31,7 @@ function tokenize(source) {
 		const verbatim = prefix.includes('@');
 		const interpolated = prefix.includes('$');
 		const contentStart = start + prefix.length;
-		if (quote === '"' && source.startsWith('""', contentStart)) {
+		if (quote === '"' && !verbatim && source.startsWith('""', contentStart)) {
 			fail('unsupported raw string literal; review the changed source');
 		}
 		let i = contentStart;
@@ -81,7 +81,7 @@ function tokenize(source) {
 		fail('unterminated interpolated expression');
 	}
 
-	for (let i = 0; i < source.length;) {
+	for (let i = 0; i < source.length; ) {
 		if (/\s/.test(source[i])) {
 			i++;
 			continue;
@@ -117,13 +117,6 @@ function matches(tokens, start, sequence) {
 	return sequence.every((value, offset) => tokens[start + offset]?.value === value);
 }
 
-function contains(tokens, start, end, sequence) {
-	for (let i = start; i + sequence.length <= end; i++) {
-		if (matches(tokens, i, sequence)) return true;
-	}
-	return false;
-}
-
 function nodeCondition(tokens, pairs, start, end) {
 	while (tokens[start]?.value === '(' && pairs.get(start) === end - 1) {
 		start++;
@@ -154,6 +147,19 @@ function nodeCondition(tokens, pairs, start, end) {
 	return [number];
 }
 
+function usesAcceptedNodeVersion(tokens, pairs, afterType) {
+	const start = tokens[afterType]?.value === '(' ? pairs.get(afterType) + 1 : afterType;
+	if (tokens[start]?.value !== '{') return false;
+	const end = pairs.get(start);
+	for (let i = start + 1; i < end; i++) {
+		if (matches(tokens, i, ['NodeVersion', '='])) {
+			return matches(tokens, i + 2, ['usingToken', '.', 'Value']) && (i + 5 === end || matches(tokens, i + 5, [',']));
+		}
+		if (pairs.has(i)) i = pairs.get(i);
+	}
+	return false;
+}
+
 export function parseRunnerNodeMajor(source) {
 	if (typeof source !== 'string' || !source.trim()) fail('empty source');
 	const { tokens, pairs } = tokenize(source);
@@ -165,21 +171,29 @@ export function parseRunnerNodeMajor(source) {
 	}
 	if (methods.length !== 1) fail('expected exactly one ActionExecutionData ConvertRuns method');
 	const [start, end] = methods[0];
-	const candidates = [];
+	const nodeReturns = [];
+	const branches = [];
 	for (let i = start; i < end; i++) {
+		if (matches(tokens, i, ['return', 'new', 'NodeJSActionExecutionData'])) {
+			nodeReturns.push(i);
+		}
 		if (!matches(tokens, i, ['if', '('])) continue;
 		const conditionEnd = pairs.get(i + 1);
 		const bodyStart = conditionEnd + 1;
 		if (tokens[bodyStart]?.value !== '{') continue;
-		const bodyEnd = pairs.get(bodyStart);
-		if (!contains(tokens, bodyStart, bodyEnd, ['return', 'new', 'NodeJSActionExecutionData', '('])) continue;
 		const majors = nodeCondition(tokens, pairs, i + 2, conditionEnd);
-		if (!majors) continue;
-		if (!contains(tokens, bodyStart, bodyEnd, ['NodeVersion', '=', 'usingToken', '.', 'Value'])) {
+		if (majors) branches.push({ start: bodyStart, end: pairs.get(bodyStart), majors });
+	}
+	const candidates = new Set();
+	for (const index of nodeReturns) {
+		const branch = branches.findLast(({ start, end }) => start < index && index < end);
+		if (!branch) fail('Node execution data returned outside a recognised Node runtime acceptance branch');
+		if (!usesAcceptedNodeVersion(tokens, pairs, index + 3)) {
 			fail('NodeJSActionExecutionData no longer uses the accepted runtime value');
 		}
-		candidates.push(majors);
+		candidates.add(branch);
 	}
-	if (candidates.length !== 1) fail('expected exactly one Node runtime acceptance branch in ConvertRuns');
-	return Math.max(...candidates[0]);
+	if (candidates.size !== 1) fail('expected exactly one Node runtime acceptance branch in ConvertRuns');
+	const [branch] = candidates;
+	return Math.max(...branch.majors);
 }

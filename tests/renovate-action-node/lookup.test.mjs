@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { beforeEach, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
@@ -8,8 +7,6 @@ import { buildPreset } from '../../scripts/renovate-action-node.mjs';
 
 assert.ok(process.env.RENOVATE_PACKAGE_ROOT, 'Set RENOVATE_PACKAGE_ROOT to the installed renovate package directory');
 const packageRoot = resolve(process.env.RENOVATE_PACKAGE_ROOT);
-const manifest = JSON.parse(await readFile(resolve(packageRoot, 'package.json'), 'utf8'));
-assert.equal(manifest.version, '45.4.0', 'These integration tests target Renovate 45.4.0');
 const renovate = (file) => import(pathToFileURL(resolve(packageRoot, 'dist', file)).href);
 process.env.LOG_LEVEL ??= 'error';
 await renovate('expose.js');
@@ -28,11 +25,13 @@ const memoryCache = await renovate('util/cache/memory/index.js');
 // small: Node and @types/node have independent patch/minor versions.
 const nodeCatalogue = [
 	{ version: 'v22.1.0', date: '2024-05-02', lts: false },
+	{ version: 'v22.2.0', date: '2024-05-15', lts: false },
 	{ version: 'v24.0.0', date: '2025-05-06', lts: false },
 	{ version: 'v24.1.0', date: '2025-05-20', lts: false },
 	{ version: 'v24.11.0', date: '2025-10-28', lts: 'Krypton' },
 	{ version: 'v24.11.1', date: '2025-11-11', lts: 'Krypton' },
 	{ version: 'v25.1.0', date: '2025-10-28', lts: false },
+	{ version: 'v25.2.0', date: '2025-11-11', lts: false },
 ];
 const typesTimes = {
 	'22.1.0': '2024-08-02T11:07:12.369Z',
@@ -110,6 +109,14 @@ function typesDependency(currentValue, overrides = {}, major = 24) {
 	);
 }
 
+function nodeRuntimeDependency(currentValue, overrides = {}, major = 24) {
+	return dependency(
+		currentValue,
+		{ manager: 'npm', packageFile: 'package.json', depType: 'devEngines.runtime', ...overrides },
+		major,
+	);
+}
+
 async function updates(config) {
 	assert.ok(['node-version', 'npm'].includes(config.datasource), 'Keep the native catalogue datasource');
 	assert.ok(['node', '@types/node'].includes(config.packageName), 'Keep the original package identity');
@@ -167,6 +174,34 @@ test('pins ahead of the selected major roll back through their native catalogues
 	expectUpdate(await updates(await typesDependency('^25.1.0')), '^24.11.2', '24.11.2', 'rollback');
 });
 
+test('mise lockfile-only updates retain the native selector on either side of the runner major', async (t) => {
+	mockCatalogues(t);
+	for (const major of [22, 25]) {
+		const config = await dependency(String(major), {
+			lockedVersion: `${major}.1.0`,
+			allowedVersions: `/^(?:v)?${major}(?:\\.|-|\\+|$)/`,
+			isLockfileOnly: true,
+			rangeStrategy: 'update-lockfile',
+		});
+		assert.equal(config.rangeStrategy, 'update-lockfile');
+		assert.equal(config.allowedVersions, `/^(?:v)?${major}(?:\\.|-|\\+|$)/`);
+		assert.ok(!config.extractVersion);
+		const result = await updates(config);
+		assert.equal(result.length, 1);
+		assert.equal(result[0].newVersion.replace(/^v/, ''), `${major}.2.0`);
+	}
+});
+
+test('devEngines.runtime migrates, rolls back and receives maintenance within the runner major', async (t) => {
+	mockCatalogues(t);
+	const runtime = await nodeRuntimeDependency('22');
+	assert.equal(runtime.groupName, 'GitHub Action Node runtime');
+	assert.equal(runtime.automerge, false);
+	expectUpdate(await updates(runtime), '24', '24.11.1', 'major');
+	expectUpdate(await updates(await nodeRuntimeDependency('25')), '24', '24.11.1', 'rollback');
+	expectUpdate(await updates(await nodeRuntimeDependency('24.1.0')), '24.11.1', '24.11.1', 'minor');
+});
+
 test('sharing the native lookup cache does not mix current pins or mutate the release catalogue', async (t) => {
 	const requests = mockCatalogues(t);
 	for (const current of ['25.1.0', '24.1.0', '24.11.0', '22.1.0', '24.11.1']) {
@@ -206,7 +241,7 @@ test('a synthetic runner major does not invent an unavailable Node or types vers
 
 test('a runner-selected published Node major is not blocked just because it is not LTS', async (t) => {
 	mockCatalogues(t);
-	expectUpdate(await updates(await dependency('24.11.1', {}, 25)), '25.1.0', '25.1.0', 'major');
+	expectUpdate(await updates(await dependency('24.11.1', {}, 25)), '25.2.0', '25.2.0', 'major');
 	expectUpdate(
 		await updates(
 			await dependency(
@@ -221,7 +256,7 @@ test('a runner-selected published Node major is not blocked just because it is n
 			),
 		),
 		'25',
-		'25.1.0',
+		'25.2.0',
 		'major',
 	);
 });
@@ -281,6 +316,8 @@ test('the preset leaves unrelated and nested dependencies outside the action run
 	for (const config of [
 		await dependency('25.1.0', { packageFile: 'examples/mise.toml' }),
 		await dependency('25.1.0', { packageName: 'pnpm', depName: 'pnpm' }),
+		await nodeRuntimeDependency('25.1.0', { packageFile: 'examples/package.json' }),
+		await nodeRuntimeDependency('25.1.0', { depType: 'engines' }),
 		await typesDependency('^25.1.0', { packageFile: 'examples/package.json' }),
 		await dependency('25', {
 			manager: 'jsonata',

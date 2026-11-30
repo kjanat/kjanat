@@ -1,7 +1,8 @@
 # Actions Node runtime preset
 
 Extend `github>kjanat/kjanat//configs/renovate-action-node` to group upgrades to a
-root JavaScript action's runtime, root Node tool pins and root `@types/node` dependency.
+root JavaScript action's runtime, root Node tool pins, and the root `package.json`'s
+Node `devEngines.runtime` pin and `@types/node` dependency.
 
 The preset takes its target major from the Node acceptance branch in
 [`actions/runner`'s `ConvertRuns` method](https://github.com/actions/runner/blob/main/src/Runner.Worker/ActionManifestManager.cs).
@@ -35,10 +36,12 @@ Use ordinary literal version text such as `node24` or `"node24"`; Unicode escape
 inside the version cannot be rewritten by Renovate's generic updater.
 
 Managed files are root `action.yml` / `action.yaml`, `.tool-versions`, `.node-version`,
-`.nvmrc`, `mise.toml` / `.mise.toml`, and the root `package.json`'s `@types/node`.
+`.nvmrc`, `mise.toml` / `.mise.toml`, and `package.json`. Mise lockfile-only updates
+stay inside their existing selector. Migrating a locked selector to a different
+major requires updating the selector and regenerating its lockfile together.
 Nested projects and unrelated dependencies retain their own configuration.
 
-All three updates share a group and have automerge disabled. Grouping does not
+The managed updates share a group and have automerge disabled. Grouping does not
 make a missing npm release available, guarantee lockfile regeneration succeeds,
 or establish that a runtime is deployed on every runner. Before merging a consumer
 upgrade, run a job that **invokes the action** on the intended runner population,
@@ -59,7 +62,7 @@ fails without writing the preset if that contract cannot be recognized.
 `--check` reports drift without writing; `--source path/to/ActionManifestManager.cs`
 uses a local source snapshot. Formatting-only differences do not trigger an update.
 
-Run the same pinned Renovate integration tests used in CI:
+Run the integration tests locally against Renovate 45.4.0:
 
 ```sh
 test_root="$(mktemp -d)"
@@ -69,6 +72,8 @@ export RENOVATE_PACKAGE_ROOT="$test_root/node_modules/renovate"
 node --test tests/renovate-action-node/*.test.mjs
 node "$RENOVATE_PACKAGE_ROOT/dist/config-validator.js" --strict --no-global configs/renovate-action-node.json
 ```
+
+CI runs the same tests against the Renovate build configured for the workflow.
 
 The suite covers YAML extraction and replacement, native Node/npm release lookups,
 maintenance after migration, registry overrides, mixed pins and rollback behavior.
