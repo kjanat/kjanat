@@ -1,11 +1,11 @@
 {
-	"description": "Follow the newest JavaScript action runtime documented by GitHub, aligning action.yml, the root Node tool pin and @types/node.",
+	"description": "Follow the Node runtimes packaged by actions/runner, aligning action.yml, the root Node tool pin and @types/node.",
 	"customDatasources": {
 		"github-action-node": {
-			"defaultRegistryUrlTemplate": "https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax.md",
+			"defaultRegistryUrlTemplate": "https://raw.githubusercontent.com/actions/runner/refs/heads/main/src/Misc/externals.sh",
 			"format": "plain",
 			"transformTemplates": [
-				"($section := $substringBefore($substringAfter($join(releases.version, \"\\n\"), \"### `runs.using` for JavaScript actions\\n\"), \"\\n### \"); $majors := $match($section, /^[-*] Use `node([1-9][0-9]*)` for Node\\.js v([1-9][0-9]*)\\.$/m)[groups[0] = groups[1]].$number(groups[0]); {\"target\": $max($majors) ? $string($max($majors)) & \".0.0\" : null, \"current\": $replace(\"{{{currentValue}}}\", /^[\\^v]/, \"\")})",
+				"($majors := $match($join(releases.version, \"\\n\"), /^acquireExternalTool \"[^\"\\n]+\" node([1-9][0-9]*)(?:\\/bin| fix_nested_dir)(?:\\s|$)/m).$number(groups[0]); {\"target\": $max($majors) ? $string($max($majors)) & \".0.0\" : null, \"current\": $replace(\"{{{currentValue}}}\", /^[\\^v]/, \"\")})",
 				"($parts := $split(current, \".\"); target and $match(current, /^[1-9][0-9]*(\\.[0-9]+){0,2}$/) ? {\"releases\": $map($distinct([$number($parts[0]) <= $number($substringBefore(target, \".\")) ? $join([$parts[0], $parts[1] ? $parts[1] : \"0\", $parts[2] ? $parts[2] : \"0\"], \".\") : target, target]), function($v) { {\"version\": $v} })[]} : {\"releases\": []})"
 			]
 		}
