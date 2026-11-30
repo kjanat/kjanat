@@ -1,0 +1,8 @@
+name: Folded action condition
+description: Preserve the folded scalar and its indentation.
+runs:
+  main: dist/index.js
+  pre: setup.js
+  pre-if: >-
+    runner.os == 'Linux'
+  using: node24

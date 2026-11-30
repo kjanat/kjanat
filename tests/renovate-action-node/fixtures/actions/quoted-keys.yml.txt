@@ -1,0 +1,5 @@
+name: Quoted YAML keys
+description: Quoting keys does not change their meaning.
+"runs":
+  'main': "dist/index.js"
+  'using': "node20" # Keep this comment.

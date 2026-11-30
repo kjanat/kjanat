@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=https://www.schemastore.org/github-workflow.json
+---
+name: action Node preset
+on:
+  pull_request:
+    paths:
+      - configs/renovate-action-node.*
+      - scripts/renovate-action-node.mjs
+      - scripts/runner-node-source.mjs
+      - tests/renovate-action-node/**
+      - .github/workflows/renovate-action-node.yml
+  push:
+    branches: [master]
+    paths:
+      - configs/renovate-action-node.*
+      - scripts/renovate-action-node.mjs
+      - scripts/runner-node-source.mjs
+      - tests/renovate-action-node/**
+      - .github/workflows/renovate-action-node.yml
+  schedule: [{ cron: "30 8 * * *" }]
+  workflow_dispatch:
+concurrency:
+  group: action-node-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+permissions: { contents: read }
+env:
+  RENOVATE_VERSION: 45.4.0
+
+jobs:
+  validate:
+    if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps: &validation
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with: { node-version: "24" }
+      - name: refresh the runner-selected major
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: node scripts/renovate-action-node.mjs
+      - name: install the Renovate regression-test runtime
+        run: |
+          npm install --prefix "${RUNNER_TEMP}/action-node-tests" --no-save --no-package-lock --ignore-scripts "renovate@${RENOVATE_VERSION}"
+          npm --prefix "${RUNNER_TEMP}/action-node-tests" rebuild re2 --ignore-scripts=false --foreground-scripts
+      - name: test extraction, replacement and release discovery
+        env:
+          RENOVATE_PACKAGE_ROOT: ${{ runner.temp }}/action-node-tests/node_modules/renovate
+        run: node --test tests/renovate-action-node/*.test.mjs
+      - name: validate the shared preset
+        run: node "${RUNNER_TEMP}/action-node-tests/node_modules/renovate/dist/config-validator.js" --strict --no-global configs/renovate-action-node.json
+      - name: propose a runner-major update
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        uses: kjanat/beepboop/actions/pull-request@v1
+        with:
+          branch: autofix/renovate-action-node
+          commit-message: "chore: align the Node preset with the Actions runner"
+          title: "chore: align the Node preset with the Actions runner"
+          body: >-
+            Refresh the accepted Node major from actions/runner's ConvertRuns implementation.
+            Node and @types/node versions still come from their normal release registries.
+            Runner main can lead runner deployment; check the intended runner population before merging consumer upgrades.
+          add-paths: configs/renovate-action-node.json
+
+  refresh:
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: { contents: read, id-token: write }
+    steps: *validation
