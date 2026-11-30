@@ -15,8 +15,8 @@
 			"customType": "regex",
 			"managerFilePatterns": ["/^action\\.ya?ml$/"],
 			"matchStrings": [
-				"(?:^|\\r?\\n)runs:[ \\t]*(?:#[^\\r\\n]*)?\\r?\\n(?:[ \\t]*(?:#[^\\r\\n]*)?\\r?\\n)*[ \\t]+using:[^\\r\\n]*",
-				"\\r?\\n[ \\t]+using:[ \\t]*[\\'\"]?node(?<currentValue>[1-9][0-9]*)[\\'\"]?[ \\t]*(?:#[^\\r\\n]*)?$"
+				"(?:^|\\r?\\n)runs:[ \\t]*(?:(?:#[^\\r\\n]*)?\\r?\\n(?:[ \\t]*(?:#[^\\r\\n]*)?\\r?\\n|[ \\t]+(?:main|pre(?:-if)?|post(?:-if)?):[ \\t]*[^ \\t|>\\r\\n][^\\r\\n]*\\r?\\n)*[ \\t]+using:[^\\r\\n]*|\\{(?:[ \\t]*(?:main|pre(?:-if)?|post(?:-if)?):[^,{}\\r\\n]*,)*[ \\t]*using:[^,{}\\r\\n]*)",
+				"(?:\\r?\\n[ \\t]+|[,{][ \\t]*)using:[ \\t]*[\\'\"]?node(?<currentValue>[1-9][0-9]*)[\\'\"]?[ \\t]*(?:#[^\\r\\n]*)?$"
 			],
 			"depNameTemplate": "GitHub Actions Node runtime",
 			"datasourceTemplate": "custom.github-action-node",
@@ -38,6 +38,8 @@
 			"matchDatasources": ["node-version"],
 			"matchPackageNames": ["node"],
 			"overrideDatasource": "custom.github-action-node",
+			"overridePackageName": "{{{packageName}}}@{{{currentValue}}}",
+			"registryUrls": [],
 			"versioning": "npm",
 			"rollbackPrs": true,
 			"matchCurrentValue": "/^v?[1-9][0-9]*(?:\\.[0-9]+){0,2}$/"
@@ -48,6 +50,8 @@
 			"matchDatasources": ["npm"],
 			"matchPackageNames": ["@types/node"],
 			"overrideDatasource": "custom.github-action-node",
+			"overridePackageName": "{{{packageName}}}@{{{currentValue}}}",
+			"registryUrls": [],
 			"versioning": "npm",
 			"rollbackPrs": true,
 			"matchCurrentValue": "/^\\^?[1-9][0-9]*(?:\\.[0-9]+){0,2}$/"
