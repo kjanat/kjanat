@@ -17,6 +17,7 @@
 	"texFmt": { "wrap": false, "wraplen": 100, "tabsize": 2, "tabchar": "tab" },
 	"toml": { "configFile": "tombi.toml" },
 	"dockerfile": { "associations": ["Dockerfile", "Dockerfile.*"] },
+	"exec": { "commands": [{ "command": "rustfmt", "exts": ["rs"] }] },
 	"json": {
 		"jsonTrailingCommaFiles": ["**/.vscode/*.json", "**/.zed/{settings,tasks,debug}.json", "**/tsconfig*.json"],
 		"associations": ["package.json"]
@@ -78,18 +79,12 @@
 		"npm:@dprint/json@0.26.0",
 		"npm:@dprint/jupyter@0.6.0",
 		"npm:@dprint/markdown@0.29.1",
+		"npm:@dprint/nix@0.2.0",
 		"npm:@dprint/ruff@0.12.3",
 		"npm:@dprint/typescript@0.101.0",
-		"npm:@dprint/nix@0.2.0",
 		"npm:@dprint/typstyle@0.6.2",
 		"npm:dprint-plugin-malva@0.16.1",
 		"npm:dprint-plugin-markup@0.28.0",
 		"npm:dprint-plugin-yaml@0.6.0"
-	],
-	"exec": {
-		"commands": [{
-			"command": "rustfmt",
-			"exts": ["rs"]
-		}]
-	}
+	]
 }
