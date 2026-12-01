@@ -2,11 +2,15 @@
 
 Extend `github>kjanat/kjanat//configs/renovate-action-node` to group upgrades to a
 root JavaScript action's runtime, root Node tool pins, and the root `package.json`'s
-Node `devEngines.runtime` pin and `@types/node` dependency.
+Node `devEngines.runtime` and `volta.node` pins and its `@types/node` in
+`dependencies` or `devDependencies`.
 
-The preset takes its target major from the Node acceptance branch in
-[`actions/runner`'s `ConvertRuns` method](https://github.com/actions/runner/blob/main/src/Runner.Worker/ActionManifestManager.cs).
-The **action Node preset** workflow checks that source daily and opens a PR when
+The preset takes its target major from the latest stable
+[`actions/runner` release](https://github.com/actions/runner/releases/latest).
+The generator resolves the tag to a commit and checks both `ConvertRuns` and the
+release's packaging recipe for x64 and arm64 on Linux, macOS and Windows. Each of
+those targets must have an uploaded runner asset and a matching Node download in
+the recipe. The **action Node preset** workflow checks daily and opens a PR when
 the generated constraint changes. It can also be dispatched manually.
 
 ## Release discovery
@@ -18,7 +22,7 @@ major; it does not supply or invent package versions.
 
 - Pins below the target major migrate to available releases in that major.
 - Pins within the major keep receiving real minor and patch updates.
-- `@types/node` uses `rangeStrategy: bump`, including maintenance updates to caret ranges.
+- `@types/node` uses `rangeStrategy: bump` for exact, caret and tilde versions.
 - Pins above the target major roll back to an available release in that major.
 - If the selected major has no release in a dependency's registry, no version is fabricated.
 
@@ -39,14 +43,17 @@ Managed files are root `action.yml` / `action.yaml`, `.tool-versions`, `.node-ve
 `.nvmrc`, `mise.toml` / `.mise.toml`, and `package.json`. Mise lockfile-only updates
 stay inside their existing selector. Migrating a locked selector to a different
 major requires updating the selector and regenerating its lockfile together.
-Nested projects and unrelated dependencies retain their own configuration.
+Use a numeric major, minor or full version for each managed Node selector.
+Floating selectors such as `lts/*` and compound ranges in managed fields are
+excluded from automated updates. Convert those to a numeric selector to have the
+preset align them. Compatibility ranges in `engines.node` and `peerDependencies`
+follow the consumer's own policy, as do nested projects and unrelated dependencies.
 
-The managed updates share a group and have automerge disabled. Grouping does not
-make a missing npm release available, guarantee lockfile regeneration succeeds,
-or establish that a runtime is deployed on every runner. Before merging a consumer
-upgrade, run a job that **invokes the action** on the intended runner population,
-including supported self-hosted runners. A build or config-validation job alone
-does not exercise `runs.using`.
+Major, minor, patch and rollback changes share a Renovate branch with automerge
+disabled. Registries and lockfile tools still determine which updates Renovate
+can include. Before merging a consumer upgrade, run a job that **invokes the
+action** on the intended runner population, including supported self-hosted
+runners. This checks runner deployment as well as `runs.using`.
 
 ## Maintenance and tests
 
@@ -56,17 +63,17 @@ does not exercise `runs.using`.
 node scripts/renovate-action-node.mjs
 ```
 
-The generator uses only Node built-ins. It scopes comparisons to the actual
-Node execution branch of `ConvertRuns`, tolerates formatting and comments, and
-fails without writing the preset if that contract cannot be recognized.
-`--check` reports drift without writing; `--source path/to/ActionManifestManager.cs`
-uses a local source snapshot. Formatting-only differences do not trigger an update.
+The generator uses only Node built-ins. It preserves the previous preset if
+release discovery fails, the runner source cannot be interpreted, or the release
+reports a lower Node major. `--check` reports drift without writing.
+`--source path/to/ActionManifestManager.cs` is an offline parser test mode that
+bypasses release verification. Formatting-only differences do not trigger an update.
 
-Run the integration tests locally against Renovate 45.4.0:
+Run the integration tests locally against Renovate 45.5.0:
 
 ```sh
 test_root="$(mktemp -d)"
-npm install --prefix "$test_root" --no-save --no-package-lock --ignore-scripts renovate@45.4.0
+npm install --prefix "$test_root" --no-save --no-package-lock --ignore-scripts renovate@45.5.0
 npm --prefix "$test_root" rebuild re2 --ignore-scripts=false --foreground-scripts
 export RENOVATE_PACKAGE_ROOT="$test_root/node_modules/renovate"
 node --test tests/renovate-action-node/*.test.mjs

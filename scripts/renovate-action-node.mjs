@@ -5,25 +5,114 @@ import { parseArgs, isDeepStrictEqual } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { parseRunnerNodeMajor } from './runner-node-source.mjs';
 
-export const runnerSourceUrl =
-	'https://raw.githubusercontent.com/actions/runner/refs/heads/main/src/Runner.Worker/ActionManifestManager.cs';
-
 export const presetUrl = new URL('../configs/renovate-action-node.json', import.meta.url);
+
+const groupName = 'GitHub Action Node runtime';
+const runnerApi = 'https://api.github.com/repos/actions/runner';
+const runnerRaw = 'https://raw.githubusercontent.com/actions/runner';
+const runnerTargets = [
+	['linux-x64', 'linux-x64'],
+	['linux-arm64', 'linux-arm64'],
+	['osx-x64', 'darwin-x64'],
+	['osx-arm64', 'darwin-arm64'],
+	['win-x64', null],
+	['win-arm64', null],
+];
+
+export async function fetchReleasedRuntime(request = fetch, token) {
+	const apiHeaders = {
+		accept: 'application/vnd.github+json',
+		'x-github-api-version': '2022-11-28',
+		...(token ? { authorization: `Bearer ${token}` } : {}),
+	};
+	async function get(url, headers = {}) {
+		const response = await request(url, { headers, signal: AbortSignal.timeout(30_000) });
+		if (!response.ok) throw new Error(`Runner request failed: HTTP ${response.status} for ${url}`);
+		return response;
+	}
+	const release = await (await get(`${runnerApi}/releases/latest`, apiHeaders)).json();
+	const tag = release.tag_name;
+	if (!/^v\d+\.\d+\.\d+$/.test(tag) || release.draft !== false || release.prerelease !== false) {
+		throw new Error('Cannot determine a stable Actions runner release.');
+	}
+	const uploaded = new Set(release.assets?.filter((asset) => asset.state === 'uploaded').map((asset) => asset.name));
+	for (const [platform, archiveTarget] of runnerTargets) {
+		const extension = archiveTarget ? 'tar.gz' : 'zip';
+		const asset = `actions-runner-${platform}-${tag.slice(1)}.${extension}`;
+		if (!uploaded.has(asset)) throw new Error(`${tag} is missing the uploaded runner asset ${asset}.`);
+	}
+	const { sha } = await (await get(`${runnerApi}/commits/${tag}`, apiHeaders)).json();
+	if (!/^[\da-f]{40}$/.test(sha)) throw new Error(`Cannot resolve the commit for Actions runner ${tag}.`);
+	const origin = `${runnerRaw}/${sha}`;
+	const [manifest, externals] = await Promise.all(
+		['src/Runner.Worker/ActionManifestManager.cs', 'src/Misc/externals.sh'].map(async (path) =>
+			(await get(`${origin}/${path}`)).text(),
+		),
+	);
+	const major = parseRunnerNodeMajor(manifest);
+	const versionPattern = new RegExp(`^NODE${major}_VERSION="(${major}\\.\\d+\\.\\d+)"[ \\t]*\\r?$`, 'gm');
+	const versions = [...externals.matchAll(versionPattern)];
+	if (versions.length !== 1)
+		throw new Error(`Actions runner ${tag} has no unique bundled Node ${major} patch version.`);
+	const versionVar = `\${NODE${major}_VERSION}`;
+	for (const [platform, archiveTarget] of runnerTargets) {
+		const block = new RegExp(
+			`^if \\[\\[ "\\$PACKAGERUNTIME" == "${platform}"[^\\r\\n]*\\]\\]; then\\r?\\n([\\s\\S]*?)^fi\\b`,
+			'm',
+		);
+		const lines = block
+			.exec(externals)?.[1]
+			.split(/\r?\n/)
+			.map((line) => line.trim());
+		const download = archiveTarget
+			? `node-v${versionVar}-${archiveTarget}.tar.gz" node${major} fix_nested_dir`
+			: `$PACKAGERUNTIME/node.exe" node${major}/bin`;
+		if (!lines?.includes(`acquireExternalTool "$NODE_URL/v${versionVar}/${download}`)) {
+			throw new Error(
+				`Actions runner ${tag} accepts Node ${major}, but its packaging recipe has no matching runtime for ${platform}.`,
+			);
+		}
+	}
+	return { tag, sha, major, version: versions[0][1] };
+}
+
+export function presetMajor(preset) {
+	const majors = new Set(
+		preset.packageRules
+			?.filter((rule) => rule.groupName === groupName)
+			.map((rule) => Number(/^>=(\d+) <(\d+)$/.exec(rule.allowedVersions)?.[1])),
+	);
+	const [major] = majors;
+	if (majors.size !== 1 || !Number.isSafeInteger(major)) {
+		throw new Error(
+			`Cannot determine the Node major of the current preset (found ${[...majors].join(', ') || 'none'}).`,
+		);
+	}
+	return major;
+}
 
 export function buildPreset(major) {
 	if (!Number.isSafeInteger(major) || major < 1) {
 		throw new Error(`Invalid Actions runner Node major: ${major}`);
 	}
-	const groupName = 'GitHub Action Node runtime';
 	const common = {
 		groupName,
 		allowedVersions: `>=${major} <${major + 1}`,
 		rangeStrategy: 'replace',
+		separateMajorMinor: false,
+		separateMultipleMinor: false,
+		separateMinorPatch: false,
 		automerge: false,
 	};
+	const numeric = '/^v?[1-9][0-9]*(?:\\.[0-9]+){0,2}$/';
+	const types = '/^[~^]?[1-9][0-9]*(?:\\.[0-9]+){0,2}$/';
+	const pinRules = (match, pattern, settings) => [
+		{ ...match, matchCurrentValue: pattern, ...common, ...settings },
+		{ ...match, matchCurrentValue: `!${pattern}`, enabled: false },
+	];
 	return {
 		$schema: 'https://docs.renovatebot.com/renovate-schema.json',
-		description: `Align action metadata, root Node tool pins, devEngines.runtime and @types/node with actions/runner's Node ${major} runtime. Generated by scripts/renovate-action-node.mjs.`,
+		description: `Align action metadata, root Node tool pins and root @types/node with the released Actions runner's Node ${major} runtime. Generated by scripts/renovate-action-node.mjs.`,
 		customManagers: [
 			{
 				customType: 'jsonata',
@@ -48,40 +137,44 @@ export function buildPreset(major) {
 				ignoreUnstable: false,
 				autoReplaceGlobalMatch: false,
 			},
-			{
-				matchManagers: ['asdf', 'mise', 'nodenv', 'nvm'],
-				matchFileNames: ['/^\\.(tool-versions|node-version|nvmrc|mise\\.toml)$/', '/^mise\\.toml$/'],
-				matchDatasources: ['node-version'],
-				matchPackageNames: ['node'],
-				matchCurrentValue: '/^v?[1-9][0-9]*(?:\\.[0-9]+){0,2}$/',
-				matchJsonata: ['$not(isLockfileOnly = true)'],
-				...common,
-				ignoreUnstable: false,
-			},
-			{
-				matchManagers: ['npm'],
-				matchFileNames: ['/^package\\.json$/'],
-				matchDepTypes: ['devEngines.runtime'],
-				matchDatasources: ['node-version'],
-				matchPackageNames: ['node'],
-				matchCurrentValue: '/^v?[1-9][0-9]*(?:\\.[0-9]+){0,2}$/',
-				...common,
-				ignoreUnstable: false,
-			},
-			{
-				matchManagers: ['npm'],
-				matchFileNames: ['/^package\\.json$/'],
-				matchDatasources: ['npm'],
-				matchPackageNames: ['@types/node'],
-				matchCurrentValue: '/^\\^?[1-9][0-9]*(?:\\.[0-9]+){0,2}$/',
-				...common,
-				rangeStrategy: 'bump',
-			},
+			...pinRules(
+				{
+					matchManagers: ['asdf', 'mise', 'nodenv', 'nvm'],
+					matchFileNames: ['/^\\.(tool-versions|node-version|nvmrc|mise\\.toml)$/', '/^mise\\.toml$/'],
+					matchDatasources: ['node-version'],
+					matchPackageNames: ['node'],
+					matchJsonata: ['$not(isLockfileOnly = true)'],
+				},
+				numeric,
+				{ ignoreUnstable: false },
+			),
+			...pinRules(
+				{
+					matchManagers: ['npm'],
+					matchFileNames: ['/^package\\.json$/'],
+					matchDepTypes: ['devEngines.runtime', 'volta'],
+					matchDatasources: ['node-version'],
+					matchPackageNames: ['node'],
+				},
+				numeric,
+				{ ignoreUnstable: false },
+			),
+			...pinRules(
+				{
+					matchManagers: ['npm'],
+					matchFileNames: ['/^package\\.json$/'],
+					matchDepTypes: ['dependencies', 'devDependencies'],
+					matchDatasources: ['npm'],
+					matchPackageNames: ['@types/node'],
+				},
+				types,
+				{ rangeStrategy: 'bump' },
+			),
 			{
 				description: 'Bring pins above the runner major back to a real published release in that major.',
 				matchPackageNames: ['node', '@types/node'],
 				matchJsonata: [
-					`groupName = "${groupName}" and $number($match(currentValue, /^[\\^v]?([0-9]+)/).groups[0]) > ${major}`,
+					`groupName = "${groupName}" and $number($match(currentValue, /^[~\\^v]?([0-9]+)/).groups[0]) > ${major}`,
 				],
 				extractVersion: `^v?(?<version>${major}\\.[0-9]+\\.[0-9]+)$`,
 				rollbackPrs: true,
@@ -97,19 +190,19 @@ async function main() {
 			check: { type: 'boolean', default: false },
 		},
 	});
-	let source;
-	if (values.source) {
-		source = await readFile(values.source, 'utf8');
-	} else {
-		const response = await fetch(runnerSourceUrl, { signal: AbortSignal.timeout(30_000) });
-		if (!response.ok) throw new Error(`Runner source request failed: HTTP ${response.status}`);
-		source = await response.text();
-	}
-	const major = parseRunnerNodeMajor(source);
-	const preset = buildPreset(major);
+	const runtime = values.source ? null : await fetchReleasedRuntime(fetch, process.env.GITHUB_TOKEN);
+	const major = runtime?.major ?? parseRunnerNodeMajor(await readFile(values.source, 'utf8'));
 	const current = JSON.parse(await readFile(presetUrl, 'utf8'));
+	const previousMajor = presetMajor(current);
+	if (major < previousMajor) {
+		throw new Error(`Refusing to replace the current Node ${previousMajor} preset with Node ${major}.`);
+	}
+	const preset = buildPreset(major);
+	const selected = runtime
+		? `Actions runner ${runtime.tag} bundles Node ${runtime.version}`
+		: `Actions runner Node ${major}`;
 	if (isDeepStrictEqual(current, preset)) {
-		console.log(`Actions runner Node ${major}: preset is current.`);
+		console.log(`${selected}: preset is current.`);
 		return;
 	}
 	if (values.check) {
@@ -118,7 +211,7 @@ async function main() {
 		);
 	}
 	await writeFile(presetUrl, `${JSON.stringify(preset, null, '\t')}\n`);
-	console.log(`Updated the preset for Actions runner Node ${major}.`);
+	console.log(`Updated the preset: ${selected}.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

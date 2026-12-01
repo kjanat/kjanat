@@ -32,6 +32,7 @@ jobs:
         with: { node-version: "26" }
       - name: refresh the runner-selected major
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
         run: node scripts/renovate-action-node.mjs
       - name: install the Renovate regression-test runtime
         run: npm install --prefix "${RUNNER_TEMP}/action-node-tests" -y --allow-remote=all --dangerously-allow-all-scripts --foreground-scripts --no-save --no-package-lock --ignore-scripts "${RENOVATE}";
@@ -49,9 +50,9 @@ jobs:
           commit-message: "chore: align the Node preset with the Actions runner"
           title: "chore: align the Node preset with the Actions runner"
           body: >-
-            Refresh the accepted Node major from actions/runner's ConvertRuns implementation.
+            Refresh the Node major accepted and bundled by the latest stable actions/runner release.
             Node and @types/node versions still come from their normal release registries.
-            Runner main can lead runner deployment; check the intended runner population before merging consumer upgrades.
+            Invoke the action on the intended runner population before merging consumer upgrades.
           add-paths: configs/renovate-action-node.json
 
   refresh:

@@ -16,8 +16,11 @@ const { getConfig } = await renovate('config/defaults.js');
 const { GlobalConfig } = await renovate('config/global.js');
 const { getDatasourceFor } = await renovate('modules/datasource/common.js');
 const { setNpmrc } = await renovate('modules/datasource/npm/index.js');
+const { extractPackageJson } = await renovate('modules/manager/npm/extract/common/package-file.js');
+const { updateDependency } = await renovate('modules/manager/npm/update/dependency/index.js');
 const { applyPackageRules } = await renovate('util/package-rules/index.js');
 const { lookupUpdates } = await renovate('workers/repository/process/lookup/index.js');
+const { generateBranchName } = await renovate('workers/repository/updates/branch-name.js');
 const memoryCache = await renovate('util/cache/memory/index.js');
 
 // Published release metadata, sampled from https://nodejs.org/dist/index.json
@@ -32,6 +35,7 @@ const nodeCatalogue = [
 	{ version: 'v24.11.1', date: '2025-11-11', lts: 'Krypton' },
 	{ version: 'v25.1.0', date: '2025-10-28', lts: false },
 	{ version: 'v25.2.0', date: '2025-11-11', lts: false },
+	{ version: 'v26.1.0', date: '2026-05-12', lts: false },
 ];
 const typesTimes = {
 	'22.1.0': '2024-08-02T11:07:12.369Z',
@@ -99,6 +103,7 @@ function typesDependency(currentValue, overrides = {}, major = 24) {
 		{
 			manager: 'npm',
 			packageFile: 'package.json',
+			depType: 'devDependencies',
 			datasource: 'npm',
 			depName: '@types/node',
 			packageName: '@types/node',
@@ -172,6 +177,26 @@ test('pins ahead of the selected major roll back through their native catalogues
 	expectUpdate(await updates(await dependency('25.1.0')), '24.11.1', '24.11.1', 'rollback');
 	expectUpdate(await updates(await dependency('25')), '24', '24.11.1', 'rollback');
 	expectUpdate(await updates(await typesDependency('^25.1.0')), '^24.11.2', '24.11.2', 'rollback');
+	expectUpdate(
+		await updates(await typesDependency('^25.1.0', { depType: 'dependencies' })),
+		'^24.11.2',
+		'24.11.2',
+		'rollback',
+	);
+});
+
+test('major, patch and rollback changes share one Renovate branch', async (t) => {
+	mockCatalogues(t);
+	const configs = [await nodeRuntimeDependency('22'), await typesDependency('~24.11.1'), await dependency('26.1.0')];
+	const branches = [];
+	for (const config of configs) {
+		const [update] = await updates(config);
+		assert.ok(update);
+		const upgrade = { ...config, ...update };
+		generateBranchName(upgrade);
+		branches.push(upgrade.branchName);
+	}
+	assert.deepEqual(branches, Array(3).fill('renovate/github-action-node-runtime'));
 });
 
 test('mise lockfile-only updates retain the native selector on either side of the runner major', async (t) => {
@@ -202,6 +227,66 @@ test('devEngines.runtime migrates, rolls back and receives maintenance within th
 	expectUpdate(await updates(await nodeRuntimeDependency('24.1.0')), '24.11.1', '24.11.1', 'minor');
 });
 
+test('real npm extraction and updates keep Node 26 out of the actions-shells manifest', async (t) => {
+	mockCatalogues(t);
+	const manifest = {
+		name: '@kjanat/actions-shells',
+		engines: { node: '^24 || ^26' },
+		devEngines: { runtime: { name: 'node', version: '24' } },
+		devDependencies: { '@types/node': '~24.11.0' },
+		peerDependencies: { '@types/node': '^24 || ^26' },
+		volta: { node: '26.1.0' },
+	};
+	let fileContent = JSON.stringify(manifest, null, 2);
+	const { deps } = extractPackageJson(manifest, 'package.json');
+	const getConfigFor = (depType) => {
+		const dep = deps.find((candidate) => candidate.depType === depType);
+		assert.ok(dep, depType);
+		return dependency(dep.currentValue, {
+			manager: 'npm',
+			packageFile: 'package.json',
+			versioning: 'npm',
+			...dep,
+			packageName: dep.packageName ?? dep.depName,
+		});
+	};
+	const runtime = await getConfigFor('devEngines.runtime');
+	assert.equal(runtime.allowedVersions, '>=24 <25');
+	assert.deepEqual(await updates(runtime), []);
+	for (const [depType, newValue, newVersion, updateType] of [
+		['volta', '24.11.1', '24.11.1', 'rollback'],
+		['devDependencies', '~24.11.2', '24.11.2', 'patch'],
+	]) {
+		const config = await getConfigFor(depType);
+		expectUpdate(await updates(config), newValue, newVersion, updateType);
+		fileContent = await updateDependency({ fileContent, upgrade: { ...config, newValue } });
+		assert.ok(fileContent);
+	}
+	assert.deepEqual(JSON.parse(fileContent), {
+		...manifest,
+		volta: { node: '24.11.1' },
+		devDependencies: { '@types/node': '~24.11.2' },
+	});
+	for (const depType of ['engines', 'peerDependencies']) {
+		const config = await getConfigFor(depType);
+		assert.equal(config.allowedVersions, undefined);
+		assert.notEqual(config.groupName, 'GitHub Action Node runtime');
+	}
+});
+
+test('floating and compound selectors cannot bypass the managed pin rules', async () => {
+	for (const config of [
+		await dependency('lts/*', { manager: 'nvm', packageFile: '.nvmrc' }),
+		await dependency('latest'),
+		await nodeRuntimeDependency('>=24'),
+		await nodeRuntimeDependency('^24 || ^26', { depType: 'volta' }),
+		await typesDependency('^24 || ^26'),
+	]) {
+		assert.equal(config.enabled, false);
+		assert.ok(!config.extractVersion);
+	}
+});
+
 test('sharing the native lookup cache does not mix current pins or mutate the release catalogue', async (t) => {
 	const requests = mockCatalogues(t);
 	for (const current of ['25.1.0', '24.1.0', '24.11.0', '22.1.0', '24.11.1']) {
@@ -219,7 +304,7 @@ test('sharing the native lookup cache does not mix current pins or mutate the re
 });
 
 test('a synthetic runner major does not invent an unavailable Node or types version', async (t) => {
-	mockCatalogues(t);
+	mockCatalogues(t, { node: nodeCatalogue.filter((release) => !release.version.startsWith('v26.')) });
 	assert.deepEqual(await updates(await dependency('24.1.0', {}, 26)), []);
 	assert.deepEqual(await updates(await typesDependency('^24.1.0', {}, 26)), []);
 	assert.deepEqual(
@@ -318,6 +403,7 @@ test('the preset leaves unrelated and nested dependencies outside the action run
 		await dependency('25.1.0', { packageName: 'pnpm', depName: 'pnpm' }),
 		await nodeRuntimeDependency('25.1.0', { packageFile: 'examples/package.json' }),
 		await nodeRuntimeDependency('25.1.0', { depType: 'engines' }),
+		await typesDependency('^25.1.0', { depType: 'peerDependencies' }),
 		await typesDependency('^25.1.0', { packageFile: 'examples/package.json' }),
 		await dependency('25', {
 			manager: 'jsonata',
