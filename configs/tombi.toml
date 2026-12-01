@@ -99,7 +99,8 @@ include      = ["**/zed-*/extension.toml", "**/*-zed/extension.toml"]
 # AI Stuff
 [[schemas]]  # https://learn.chatgpt.com/docs/config-file/config-reference
 toml-version = "v1.1.0"
-path         = "https://learn.chatgpt.com/docs/config-schema.json"
+path         = "https://raw.githubusercontent.com/openai/codex/refs/heads/main/codex-rs/core/config.schema.json"
+# somebody decided shit needs to break... "https://learn.chatgpt.com/docs/config-schema.json"
 include      = ["**/.codex/config.toml", "**/.codex/config*.toml", "codex.toml"]
 
 # Helix
