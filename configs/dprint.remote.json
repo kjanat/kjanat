@@ -82,7 +82,7 @@
 		"npm:@dprint/nix@0.2.0",
 		"npm:@dprint/ruff@0.12.3",
 		"npm:@dprint/typescript@0.104.1",
-		"npm:@dprint/typstyle@0.6.2",
+		"npm:@dprint/typstyle@0.8.0",
 		"npm:dprint-plugin-malva@0.16.1",
 		"npm:dprint-plugin-markup@0.28.0",
 		"npm:dprint-plugin-yaml@0.6.0"
