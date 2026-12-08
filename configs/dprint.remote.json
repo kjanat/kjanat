@@ -80,7 +80,7 @@
 		"npm:@dprint/jupyter@0.6.0",
 		"npm:@dprint/markdown@0.29.1",
 		"npm:@dprint/nix@0.2.0",
-		"npm:@dprint/ruff@0.12.3",
+		"npm:@dprint/ruff@0.12.6",
 		"npm:@dprint/typescript@0.104.1",
 		"npm:@dprint/typstyle@0.6.2",
 		"npm:dprint-plugin-malva@0.16.1",
