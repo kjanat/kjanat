@@ -2065,7 +2065,7 @@
       }
     },
     "plugin:malva": {
-      "$id": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json",
+      "$id": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json",
       "$defs": {
         "dprint-override": {
           "type": "object",
@@ -2075,22 +2075,22 @@
           ],
           "properties": {
             "alignComments": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/alignComments"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/alignComments"
             },
             "attrSelector.quotes": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/attrSelector.quotes"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/attrSelector.quotes"
             },
             "attrValueQuotes": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/attrValueQuotes"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/attrValueQuotes"
             },
             "blockSelectorLinebreak": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/blockSelectorLinebreak"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/blockSelectorLinebreak"
             },
             "declarationOrder": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/declarationOrder"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/declarationOrder"
             },
             "declarationOrderGroupBy": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/declarationOrderGroupBy"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/declarationOrderGroupBy"
             },
             "embedded": {
               "description": "The plugins that format the code the plugin hands back to dprint for the files, by the code's file extension, in order. An empty array leaves that code as it is.",
@@ -2121,97 +2121,97 @@
               ]
             },
             "fontFamilyNames": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/fontFamilyNames"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/fontFamilyNames"
             },
             "formatComments": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/formatComments"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/formatComments"
             },
             "functionArgs.preferSingleLine": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/functionArgs.preferSingleLine"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/functionArgs.preferSingleLine"
             },
             "hexCase": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/hexCase"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/hexCase"
             },
             "hexColorLength": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/hexColorLength"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/hexColorLength"
             },
             "ignoreCommentDirective": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/ignoreCommentDirective"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/ignoreCommentDirective"
             },
             "ignoreFileCommentDirective": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/ignoreFileCommentDirective"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/ignoreFileCommentDirective"
             },
             "indentWidth": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/indentWidth"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/indentWidth"
             },
             "keyframeSelectorNotation": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/keyframeSelectorNotation"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/keyframeSelectorNotation"
             },
             "lessImportOptions.preferSingleLine": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/lessImportOptions.preferSingleLine"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/lessImportOptions.preferSingleLine"
             },
             "lessMixinArgs.preferSingleLine": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/lessMixinArgs.preferSingleLine"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/lessMixinArgs.preferSingleLine"
             },
             "lessMixinParams.preferSingleLine": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/lessMixinParams.preferSingleLine"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/lessMixinParams.preferSingleLine"
             },
             "lineBreak": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/lineBreak"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/lineBreak"
             },
             "linebreakInPseudoParens": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/linebreakInPseudoParens"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/linebreakInPseudoParens"
             },
             "nthPlusSpacing": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/nthPlusSpacing"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/nthPlusSpacing"
             },
             "omitNumberLeadingZero": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/omitNumberLeadingZero"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/omitNumberLeadingZero"
             },
             "operatorLinebreak": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/operatorLinebreak"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/operatorLinebreak"
             },
             "preferSingleLine": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/preferSingleLine"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/preferSingleLine"
             },
             "printWidth": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/printWidth"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/printWidth"
             },
             "quotes": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/quotes"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/quotes"
             },
             "sassContentAtRule.preferSingleLine": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/sassContentAtRule.preferSingleLine"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/sassContentAtRule.preferSingleLine"
             },
             "sassIncludeAtRule.preferSingleLine": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/sassIncludeAtRule.preferSingleLine"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/sassIncludeAtRule.preferSingleLine"
             },
             "sassMap.preferSingleLine": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/sassMap.preferSingleLine"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/sassMap.preferSingleLine"
             },
             "sassModuleConfig.preferSingleLine": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/sassModuleConfig.preferSingleLine"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/sassModuleConfig.preferSingleLine"
             },
             "sassParams.preferSingleLine": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/sassParams.preferSingleLine"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/sassParams.preferSingleLine"
             },
             "selectorOverrideCommentDirective": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/selectorOverrideCommentDirective"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/selectorOverrideCommentDirective"
             },
             "selectors.preferSingleLine": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/selectors.preferSingleLine"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/selectors.preferSingleLine"
             },
             "singleLineBlockThreshold": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/singleLineBlockThreshold"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/singleLineBlockThreshold"
             },
             "singleLineTopLevelDeclarations": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/singleLineTopLevelDeclarations"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/singleLineTopLevelDeclarations"
             },
             "trailingComma": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/trailingComma"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/trailingComma"
             },
             "useTabs": {
-              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/properties/useTabs"
+              "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/properties/useTabs"
             }
           }
         }
@@ -2532,12 +2532,12 @@
               "description": "Overrides of a plugin's configuration, one or more.",
               "anyOf": [
                 {
-                  "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/$defs/dprint-override"
+                  "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/$defs/dprint-override"
                 },
                 {
                   "type": "array",
                   "items": {
-                    "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/$defs/dprint-override"
+                    "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/$defs/dprint-override"
                   }
                 }
               ]
@@ -13193,12 +13193,12 @@
               "description": "Overrides of a plugin's configuration, one or more.",
               "anyOf": [
                 {
-                  "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/$defs/dprint-override"
+                  "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/$defs/dprint-override"
                 },
                 {
                   "type": "array",
                   "items": {
-                    "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json#/$defs/dprint-override"
+                    "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json#/$defs/dprint-override"
                   }
                 }
               ]
@@ -13211,7 +13211,7 @@
       },
       "allOf": [
         {
-          "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.1/schema.json"
+          "$ref": "https://plugins.dprint.dev/g-plane/malva/v0.16.2/schema.json"
         }
       ]
     },
