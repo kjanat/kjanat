@@ -10,6 +10,7 @@ on:
     paths: ["configs/dprint.*.json"]
   workflow_dispatch:
 concurrency: ${{ github.event_name == 'pull_request_target' && format('autofix/dprint/{0}', github.event.pull_request.number) || 'autofix/dprint' }}
+defaults: { run: { shell: 'actions-shell bash {0}' } }
 permissions: { contents: read }
 
 jobs:
@@ -20,8 +21,10 @@ jobs:
     cancel-timeout-minutes: 1
     permissions: { contents: read, id-token: write }
     steps:
-      - uses: actions/checkout@v7
-        with: { fetch-depth: 0 }
+      - parallel:
+          - uses: kjanat/actions-shells@v0
+          - uses: actions/checkout@v7
+            with: { fetch-depth: 0 }
       - uses: kjanat/mise-action@v6
       - run: mise run "kprint:schema"
       - run: mise run "kprint:sort"
@@ -48,14 +51,15 @@ jobs:
     outputs:
       changed: ${{ steps.schema.outputs.changed }}
     steps:
-      - uses: actions/checkout@v7
-        with: { ref: "${{ github.event.pull_request.base.sha }}", persist-credentials: false }
+      - parallel:
+          - uses: kjanat/actions-shells@v0
+          - uses: actions/checkout@v7
+            with: { ref: "${{ github.event.pull_request.base.sha }}", persist-credentials: false }
       - name: Read the proposed plugin configs, not the PR code
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          set -euo pipefail
           for file in configs/dprint.*.json schemas/dprint.schema.json; do
             gh api "repos/${GITHUB_REPOSITORY}/contents/${file}" --method GET -f "ref=${HEAD_SHA}" |
               jq -er 'select(.type == "file" and .encoding == "base64") | .content' |
@@ -68,7 +72,6 @@ jobs:
         id: schema
         env: { DPRINT: "${{ steps.formatter.outputs.location }}" }
         run: |
-          set -euo pipefail
           cp schemas/dprint.schema.json "${RUNNER_TEMP}/current-schema.json"
           bash .github/scripts/dprint-schema.sh
           if ! cmp -s "${RUNNER_TEMP}/current-schema.json" schemas/dprint.schema.json; then
@@ -85,6 +88,7 @@ jobs:
     timeout-minutes: 5
     permissions: { contents: write, actions: write }
     steps:
+      - uses: kjanat/actions-shells@v0
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: { name: dprint-schema }
       - name: Add only the generated schema to the Renovate branch
@@ -93,7 +97,6 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           HEAD_REF: ${{ github.head_ref }}
         run: |
-          set -euo pipefail
           jq -e '.type == "object" and (.properties | has("plugins")) and (."$defs" | has("pluginTable"))' \
             dprint.schema.json > /dev/null
           jq -n --arg repo "${GITHUB_REPOSITORY}" --arg branch "${HEAD_REF}" --arg head "${HEAD_SHA}" \
