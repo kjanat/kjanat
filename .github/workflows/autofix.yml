@@ -4,18 +4,18 @@ name: autofix
 on:
   schedule: [cron: "0 8 * * *"]
   push: { branches: [master] }
-  pull_request_target:
+  pull_request:
     branches: [master]
     types: [opened, reopened, synchronize]
     paths: ["configs/dprint.*.json"]
   workflow_dispatch:
-concurrency: ${{ github.event_name == 'pull_request_target' && format('autofix/dprint/{0}', github.event.pull_request.number) || 'autofix/dprint' }}
+concurrency: ${{ github.event_name == 'pull_request' && format('autofix/dprint/{0}', github.event.pull_request.number) || 'autofix/dprint' }}
 defaults: { run: { shell: 'actions-shell bash {0}' } }
 permissions: { contents: read }
 
 jobs:
   autofix:
-    if: github.event_name != 'pull_request_target'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     cancel-timeout-minutes: 1
@@ -41,7 +41,7 @@ jobs:
 
   renovate-schema:
     if: >-
-      github.event_name == 'pull_request_target' &&
+      github.event_name == 'pull_request' &&
       github.event.pull_request.user.login == 'renovate[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       startsWith(github.head_ref, 'renovate/')
