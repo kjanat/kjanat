@@ -49,11 +49,16 @@ jobs:
           kprint config add -c "${probe}" "${PLUGIN}" </dev/null
           ref="$(jq -r '.plugins[-1]' "${probe}")"
           echo "Resolved '${PLUGIN}' -> ${ref}"
-          case "${ref%@*}" in
-            npm:*@*/*.json) target="configs/dprint.exec.json" ;;
-            npm:*|*.wasm) target="configs/dprint.remote.json" ;;
-            *.json) target="configs/dprint.exec.json" ;;
-            *) echo "::error::Cannot determine plugin type from ${ref}"; exit 1 ;;
+          case "${ref}" in
+            npm:*@*/*.json|npm:*@*/*.json@*) target="configs/dprint.exec.json" ;;
+            npm:*) target="configs/dprint.remote.json" ;;
+            *)
+              case "${ref%@*}" in
+                *.wasm) target="configs/dprint.remote.json" ;;
+                *.json) target="configs/dprint.exec.json" ;;
+                *) echo "::error::Cannot determine plugin type from ${ref}"; exit 1 ;;
+              esac
+              ;;
           esac
           echo "Auto target: ${target}"
           echo "config=${target}" >> "${GITHUB_OUTPUT}"
