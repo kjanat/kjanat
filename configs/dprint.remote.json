@@ -22,6 +22,15 @@
 		"jsonTrailingCommaFiles": ["**/.vscode/*.json", "**/.zed/{settings,tasks,debug}.json", "**/tsconfig*.json"],
 		"associations": ["package.json"]
 	},
+
+  "gofumpt": {
+        "extra": {
+
+                "groupParams": true,
+                "clotheReturns": true,
+                "balanceCalls": true
+		}
+  },
 	"jupyter": {},
 	"malva": {},
 	"markdown": {
