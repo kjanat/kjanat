@@ -2609,7 +2609,7 @@
       }
     },
     "plugin:markdown": {
-      "$id": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json",
+      "$id": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json",
       "$defs": {
         "dprint-override": {
           "type": "object",
@@ -2619,28 +2619,28 @@
           ],
           "properties": {
             "codeBlock.fence": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/codeBlock.fence"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/codeBlock.fence"
             },
             "codeBlock.indentWidth": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/codeBlock.indentWidth"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/codeBlock.indentWidth"
             },
             "codeBlock.preserveBlankLines": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/codeBlock.preserveBlankLines"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/codeBlock.preserveBlankLines"
             },
             "codeBlock.preserveIndentation": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/codeBlock.preserveIndentation"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/codeBlock.preserveIndentation"
             },
             "codeBlock.raiseSyntaxErrors": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/codeBlock.raiseSyntaxErrors"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/codeBlock.raiseSyntaxErrors"
             },
             "codeBlock.skipFormat": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/codeBlock.skipFormat"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/codeBlock.skipFormat"
             },
             "codeBlock.useTabs": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/codeBlock.useTabs"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/codeBlock.useTabs"
             },
             "deno": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/deno"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/deno"
             },
             "embedded": {
               "description": "The plugins that format the code the plugin hands back to dprint for the files, by the code's file extension, in order. An empty array leaves that code as it is.",
@@ -2656,7 +2656,7 @@
               }
             },
             "emphasisKind": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/emphasisKind"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/emphasisKind"
             },
             "files": {
               "description": "File patterns this override applies to.",
@@ -2674,100 +2674,100 @@
               ]
             },
             "frontMatter.skipFormat": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/frontMatter.skipFormat"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/frontMatter.skipFormat"
             },
             "hardBreakKind": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/hardBreakKind"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/hardBreakKind"
             },
             "heading.blankLinesAbove": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/heading.blankLinesAbove"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/heading.blankLinesAbove"
             },
             "heading.kind": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/heading.kind"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/heading.kind"
             },
             "headingKind": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/headingKind"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/headingKind"
             },
             "html.indentWidth": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/html.indentWidth"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/html.indentWidth"
             },
             "html.preferSingleLine": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/html.preferSingleLine"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/html.preferSingleLine"
             },
             "html.selfClosingSpace": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/html.selfClosingSpace"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/html.selfClosingSpace"
             },
             "html.skipFormat": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/html.skipFormat"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/html.skipFormat"
             },
             "html.useTabs": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/html.useTabs"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/html.useTabs"
             },
             "ignoreDirective": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/ignoreDirective"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/ignoreDirective"
             },
             "ignoreEndDirective": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/ignoreEndDirective"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/ignoreEndDirective"
             },
             "ignoreFileDirective": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/ignoreFileDirective"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/ignoreFileDirective"
             },
             "ignoreStartDirective": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/ignoreStartDirective"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/ignoreStartDirective"
             },
             "lineWidth": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/lineWidth"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/lineWidth"
             },
             "list.indentKind": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/list.indentKind"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/list.indentKind"
             },
             "list.orderedNumbering": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/list.orderedNumbering"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/list.orderedNumbering"
             },
             "list.unorderedMarker": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/list.unorderedMarker"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/list.unorderedMarker"
             },
             "listIndentKind": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/listIndentKind"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/listIndentKind"
             },
             "maxBlankLines": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/maxBlankLines"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/maxBlankLines"
             },
             "newLineKind": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/newLineKind"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/newLineKind"
             },
             "pythonMarkdown.blocks": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/pythonMarkdown.blocks"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/pythonMarkdown.blocks"
             },
             "strongKind": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/strongKind"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/strongKind"
             },
             "table.cellPadding": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/table.cellPadding"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/table.cellPadding"
             },
             "table.minColumnWidth": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/table.minColumnWidth"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/table.minColumnWidth"
             },
             "table.skipFormat": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/table.skipFormat"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/table.skipFormat"
             },
             "tags": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/tags"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/tags"
             },
             "textWrap": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/textWrap"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/textWrap"
             },
             "thematicBreak.kind": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/thematicBreak.kind"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/thematicBreak.kind"
             },
             "unorderedListKind": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/unorderedListKind"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/unorderedListKind"
             },
             "wrapCodeSpans": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/wrapCodeSpans"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/wrapCodeSpans"
             },
             "wrapUnspacedScripts": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/properties/wrapUnspacedScripts"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/properties/wrapUnspacedScripts"
             }
           }
         }
@@ -3561,12 +3561,12 @@
               "description": "Overrides of a plugin's configuration, one or more.",
               "anyOf": [
                 {
-                  "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/$defs/dprint-override"
+                  "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/$defs/dprint-override"
                 },
                 {
                   "type": "array",
                   "items": {
-                    "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/$defs/dprint-override"
+                    "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/$defs/dprint-override"
                   }
                 }
               ]
@@ -13268,12 +13268,12 @@
               "description": "Overrides of a plugin's configuration, one or more.",
               "anyOf": [
                 {
-                  "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/$defs/dprint-override"
+                  "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/$defs/dprint-override"
                 },
                 {
                   "type": "array",
                   "items": {
-                    "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json#/$defs/dprint-override"
+                    "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json#/$defs/dprint-override"
                   }
                 }
               ]
@@ -13286,7 +13286,7 @@
       },
       "allOf": [
         {
-          "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.0/schema.json"
+          "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-markdown/0.31.1/schema.json"
         }
       ]
     },
