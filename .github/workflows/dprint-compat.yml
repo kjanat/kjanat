@@ -28,6 +28,11 @@ jobs:
       # Missing plugin schemas must fail here, before dependency updates merge.
       - run: bash .github/scripts/dprint-schema.sh
         env: { DPRINT: "${{ steps.formatter.outputs.location }}" }
+      - name: Check that the Renovate bump includes the generated schema
+        if: >-
+          (github.event_name == 'pull_request' && github.event.pull_request.user.login == 'renovate[bot]') ||
+          (github.event_name == 'workflow_dispatch' && startsWith(github.ref_name, 'renovate/'))
+        run: git diff --exit-code -- schemas/dprint.schema.json
 
   consumers:
     name: ${{ matrix.repository }}
