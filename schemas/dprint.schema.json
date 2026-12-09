@@ -1211,6 +1211,178 @@
         ]
       }
     },
+    "plugin:gofumpt": {
+      "$id": "https://plugins.dprint.dev/jakebailey/gofumpt/v0.0.20/schema.json",
+      "$defs": {
+        "dprint-override": {
+          "type": "object",
+          "minProperties": 2,
+          "required": [
+            "files"
+          ],
+          "properties": {
+            "embedded": {
+              "description": "The plugins that format the code the plugin hands back to dprint for the files, by the code's file extension, in order. An empty array leaves that code as it is.",
+              "type": [
+                "null",
+                "object"
+              ],
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "extra": {
+              "$ref": "https://plugins.dprint.dev/jakebailey/gofumpt/v0.0.20/schema.json#/properties/extra"
+            },
+            "extraRules": {
+              "$ref": "https://plugins.dprint.dev/jakebailey/gofumpt/v0.0.20/schema.json#/properties/extraRules"
+            },
+            "files": {
+              "description": "File patterns this override applies to.",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            "langVersion": {
+              "$ref": "https://plugins.dprint.dev/jakebailey/gofumpt/v0.0.20/schema.json#/properties/langVersion"
+            },
+            "modulePath": {
+              "$ref": "https://plugins.dprint.dev/jakebailey/gofumpt/v0.0.20/schema.json#/properties/modulePath"
+            }
+          }
+        }
+      },
+      "title": "Config",
+      "description": "Configuration for dprint-plugin-gofumpt. It is recommended to set both langVersion and modulePath for consistent formatting results.",
+      "type": "object",
+      "properties": {
+        "associations": {
+          "description": "File patterns to associate with this plugin, in addition to the file extensions and file names it matches by default. Use a negated glob (ex. \"!**/*.js\") to stop matching a default extension or file name.",
+          "anyOf": [
+            {
+              "description": "File patterns, one or more.",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "embedded": {
+          "description": "The plugins that format the code this plugin hands back to dprint (ex. markdown's code blocks), by the code's file extension (ex. \"cs\": [\"exec\"]), in order. An empty array leaves that code as it is.",
+          "type": [
+            "null",
+            "object"
+          ],
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "extra": {
+          "description": "Enable individual extra formatting rules beyond the default gofumpt rules.",
+          "default": {},
+          "type": "object",
+          "properties": {
+            "balanceCalls": {
+              "description": "Place a multi-line call's closing parenthesis on its own line when the opening parenthesis ends a line.",
+              "default": false,
+              "type": "boolean"
+            },
+            "clotheReturns": {
+              "description": "Replace naked returns in functions with named results with explicit return values.",
+              "default": false,
+              "type": "boolean"
+            },
+            "groupParams": {
+              "description": "Group adjacent function parameters with repeated types.",
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        },
+        "extraRules": {
+          "description": "Enable extra formatting rules beyond the default gofumpt rules. These rules are stricter but may not be desired in all projects. Deprecated: use extra to enable individual rules instead.",
+          "default": false,
+          "type": "boolean"
+        },
+        "langVersion": {
+          "description": "The Go language version to target (e.g., \"go1.24\", \"go1.25\"). Must start with \"go\" prefix. If empty, defaults to \"go1\". Recommended to set explicitly.",
+          "default": "",
+          "examples": [
+            "go1",
+            "go1.24",
+            "go1.25",
+            "go1.24.1",
+            "go1.25rc1",
+            "go1.25beta2"
+          ],
+          "type": "string",
+          "pattern": "^(go(0|[1-9][0-9]*)(\\.((0|[1-9][0-9]*)))?(\\.((0|[1-9][0-9]*))|[a-z]+(0|[1-9][0-9]*)?)?)?$"
+        },
+        "locked": {
+          "description": "Whether this plugin configuration is locked against overrides from extending configurations.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "modulePath": {
+          "description": "The module path of the package being formatted. Used for import sorting. Recommended to set explicitly.",
+          "default": "",
+          "examples": [
+            "github.com/example/myproject"
+          ],
+          "type": "string"
+        },
+        "overrides": {
+          "description": "Plugin configuration overrides for specific file patterns.",
+          "anyOf": [
+            {
+              "description": "Overrides of a plugin's configuration, one or more.",
+              "anyOf": [
+                {
+                  "$ref": "https://plugins.dprint.dev/jakebailey/gofumpt/v0.0.20/schema.json#/$defs/dprint-override"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "https://plugins.dprint.dev/jakebailey/gofumpt/v0.0.20/schema.json#/$defs/dprint-override"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
     "plugin:json": {
       "$id": "https://plugins.dprint.dev/dprint/dprint-plugin-json/0.28.3/schema.json",
       "$defs": {
@@ -12869,6 +13041,81 @@
         },
         {
           "type": "null"
+        }
+      ]
+    },
+    "gofumpt": {
+      "description": "The configuration of the gofumpt plugin.",
+      "type": "object",
+      "properties": {
+        "associations": {
+          "description": "File patterns to associate with this plugin, in addition to the file extensions and file names it matches by default. Use a negated glob (ex. \"!**/*.js\") to stop matching a default extension or file name.",
+          "anyOf": [
+            {
+              "description": "File patterns, one or more.",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "embedded": {
+          "description": "The plugins that format the code this plugin hands back to dprint (ex. markdown's code blocks), by the code's file extension (ex. \"cs\": [\"exec\"]), in order. An empty array leaves that code as it is.",
+          "type": [
+            "null",
+            "object"
+          ],
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "locked": {
+          "description": "Whether this plugin configuration is locked against overrides from extending configurations.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "overrides": {
+          "description": "Plugin configuration overrides for specific file patterns.",
+          "anyOf": [
+            {
+              "description": "Overrides of a plugin's configuration, one or more.",
+              "anyOf": [
+                {
+                  "$ref": "https://plugins.dprint.dev/jakebailey/gofumpt/v0.0.20/schema.json#/$defs/dprint-override"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "https://plugins.dprint.dev/jakebailey/gofumpt/v0.0.20/schema.json#/$defs/dprint-override"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "$ref": "https://plugins.dprint.dev/jakebailey/gofumpt/v0.0.20/schema.json"
         }
       ]
     },
