@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       plugin:
-        description: "Plugin name or URL (e.g. kjanat/tex-fmt, exec, or full .wasm/.json URL)"
+        description: "Plugin name, npm specifier, or .wasm/.json URL"
         required: true
         type: string
       config:
@@ -43,17 +43,17 @@ jobs:
             echo "config=${CONFIG}" >> "${GITHUB_OUTPUT}"
             exit 0
           fi
-          # Resolve the plugin to its URL in a throwaway config, then pick the
-          # target by extension: *.wasm → remote.json, *.json → exec.json.
+          # kprint writes npm Wasm plugins without a path and npm process plugins with a .json path.
           probe="$(mktemp -d)/probe.json"
           echo '{}' > "${probe}"
           kprint config add -c "${probe}" "${PLUGIN}" </dev/null
-          url="$(jq -r '.plugins[-1]' "${probe}")"
-          echo "Resolved '${PLUGIN}' -> ${url}"
-          case "${url%@*}" in
-            *.wasm) target="configs/dprint.remote.json" ;;
+          ref="$(jq -r '.plugins[-1]' "${probe}")"
+          echo "Resolved '${PLUGIN}' -> ${ref}"
+          case "${ref%@*}" in
+            npm:*@*/*.json) target="configs/dprint.exec.json" ;;
+            npm:*|*.wasm) target="configs/dprint.remote.json" ;;
             *.json) target="configs/dprint.exec.json" ;;
-            *) echo "::error::Cannot determine plugin type from URL: ${url}"; exit 1 ;;
+            *) echo "::error::Cannot determine plugin type from ${ref}"; exit 1 ;;
           esac
           echo "Auto target: ${target}"
           echo "config=${target}" >> "${GITHUB_OUTPUT}"
