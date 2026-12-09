@@ -18,19 +18,11 @@
 	"toml": { "configFile": "tombi.toml" },
 	"dockerfile": { "associations": ["Dockerfile", "Dockerfile.*"] },
 	"exec": { "commands": [{ "command": "rustfmt", "exts": ["rs"] }] },
+	"gofumpt": { "extra": { "groupParams": true, "clotheReturns": true, "balanceCalls": true } },
 	"json": {
 		"jsonTrailingCommaFiles": ["**/.vscode/*.json", "**/.zed/{settings,tasks,debug}.json", "**/tsconfig*.json"],
 		"associations": ["package.json"]
 	},
-
-  "gofumpt": {
-        "extra": {
-
-                "groupParams": true,
-                "clotheReturns": true,
-                "balanceCalls": true
-		}
-  },
 	"jupyter": {},
 	"malva": {},
 	"markdown": {
