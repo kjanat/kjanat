@@ -1,0 +1,26 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"description": "Batch routine Wrangler and first-party Cloudflare Workers tooling updates in a daily Amsterdam window.",
+	"packageRules": [
+		{
+			"matchManagers": ["npm", "bun", "mise", "custom.regex", "custom.jsonata"],
+			"matchDatasources": ["npm"],
+			"matchPackageNames": [
+				"wrangler",
+				"miniflare",
+				"workerd",
+				"@cloudflare/vite-plugin",
+				"@cloudflare/vitest-plugin",
+				"@cloudflare/vitest-pool-workers",
+				"@cloudflare/workers-types"
+			],
+			"matchUpdateTypes": ["minor", "patch"],
+			"matchJsonata": ["$not(isVulnerabilityAlert = true) and $not(isBreaking = true)"],
+			"groupName": "Cloudflare Workers tooling",
+			"groupSlug": "cloudflare-workers",
+			"timezone": "Europe/Amsterdam",
+			"schedule": ["* 7-9 * * *"],
+			"updateNotScheduled": true
+		}
+	]
+}

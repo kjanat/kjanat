@@ -195,3 +195,54 @@ it('reads Bun catalog versions and npm aliases without touching regular dependen
 		content.replace('npm:@example/pretty@^1.0.0', 'npm:@example/pretty@^1.1.0'),
 	);
 });
+
+it('routes equally named and versioned dependencies to their exact Bun catalog', async () => {
+	const [manager] = await config('bun-catalogs');
+	const document = {
+		dependencies: { lib: '^1.0.0', pretty: 'npm:@example/pretty@^1.0.0', ref: 'catalog:testing' },
+		catalog: { lib: '^1.0.0', ref: 'catalog:testing', none: '' },
+		catalogs: {
+			cloudflare: { lib: '^1.0.0', pretty: 'npm:@example/pretty@^1.0.0' },
+			worker: { lib: '^1.0.0', pretty: 'npm:@example/pretty@^1.0.0' },
+		},
+		workspaces: {
+			packages: ['packages/*'],
+			catalog: { workspaceLib: '^1.0.0' },
+			catalogs: { examples: { lib: '^1.0.0', invalid: 'npm:@example/pretty@catalog:testing' } },
+		},
+	};
+	const asText = (value) => JSON.stringify(value, null, '\t') + '\n';
+	const content = asText(document);
+	const found = deps(await jsonata.extractPackageFile(content, 'package.json', manager));
+	assert.deepEqual(
+		found.map(({ depName, packageName, currentValue }) => [depName, packageName, currentValue]),
+		[
+			['lib', 'lib', '^1.0.0'],
+			['lib', 'lib', '^1.0.0'],
+			['pretty', '@example/pretty', '^1.0.0'],
+			['lib', 'lib', '^1.0.0'],
+			['pretty', '@example/pretty', '^1.0.0'],
+			['workspaceLib', 'workspaceLib', '^1.0.0'],
+			['lib', 'lib', '^1.0.0'],
+		],
+	);
+	for (const [index, path] of [
+		[0, ['catalog', 'lib']],
+		[1, ['catalogs', 'cloudflare', 'lib']],
+		[2, ['catalogs', 'cloudflare', 'pretty']],
+		[3, ['catalogs', 'worker', 'lib']],
+		[4, ['catalogs', 'worker', 'pretty']],
+		[5, ['workspaces', 'catalog', 'workspaceLib']],
+		[6, ['workspaces', 'catalogs', 'examples', 'lib']],
+	]) {
+		const expected = structuredClone(document);
+		const leaf = path.at(-1);
+		const parent = path.slice(0, -1).reduce((value, key) => value[key], expected);
+		parent[leaf] = parent[leaf].replace('^1.0.0', '^1.1.0');
+		assert.equal(
+			await rewrite(manager, content, 'package.json', jsonata, index, { newValue: '^1.1.0' }),
+			asText(expected),
+			path.join('.'),
+		);
+	}
+});

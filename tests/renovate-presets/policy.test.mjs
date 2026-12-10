@@ -196,3 +196,61 @@ test('Renovate does not flatten a superseded bump even if it is old enough for t
 	assert.equal(alert.automerge, false);
 	assert.deepEqual(alert.addLabels, ['dependencies', 'security']);
 });
+
+test('Wrangler gets a daily creation window but no age gate, even with weekly and cooldown', async (t) => {
+	// Tuesday 07:10 in Amsterdam: the weekly window is closed but Wrangler's is open.
+	t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-15T06:10:00Z') });
+	const config = combine(getConfig(), base, weekly, cooldown, devdeps, security, { semanticCommits: 'disabled' });
+	const installed = '4.0.0';
+	const dep = fixture('wrangler', { currentValue: installed, currentVersion: installed });
+	const wrangler = await applyPackageRules(combine(config, dep));
+	assert.equal(wrangler.minimumReleaseAge, null);
+	assert.equal(wrangler.updateNotScheduled, true);
+	assert.equal(isScheduledNow(wrangler), true);
+	const unrelated = await applyPackageRules(combine(config, fixture('@cloudflare/vite-plugin')));
+	assert.equal(unrelated.minimumReleaseAge, '24 hours');
+	assert.equal(isScheduledNow(unrelated), false);
+
+	const releases = [
+		{ version: '4.1.0', releaseTimestamp: '2026-12-15T05:30:00Z' },
+		{ version: '4.2.0', releaseTimestamp: '2026-12-15T06:09:00Z' },
+	];
+	const result = await filterInternalChecks(wrangler, npmVersioning, 'non-major', releases);
+	assert.equal(result.release?.version, '4.2.0');
+	assert.equal(result.pendingChecks, false);
+	assert.deepEqual(result.pendingReleases, []);
+
+	t.mock.timers.setTime(Date.parse('2026-12-15T12:10:00Z'));
+	assert.equal(isScheduledNow(wrangler), false);
+	const updates = await flattenUpdates(config, {
+		bun: [
+			{
+				packageFile: 'package.json',
+				deps: [
+					{
+						...dep,
+						updates: [
+							{ updateType: 'minor', newVersion: '4.2.0', newValue: '4.2.0' },
+							{
+								...config.vulnerabilityAlerts,
+								isVulnerabilityAlert: true,
+								updateType: 'minor',
+								newVersion: '4.2.0',
+								newValue: '4.2.0',
+							},
+						],
+					},
+				],
+			},
+		],
+	});
+	assert.equal(updates.length, 2);
+	const [ordinary, urgent] = updates;
+	assert.equal(ordinary.minimumReleaseAge, null);
+	assert.equal(ordinary.pendingChecks, undefined);
+	assert.equal(ordinary.groupName, null);
+	assert.equal(isScheduledNow(ordinary), false);
+	assert.equal(urgent.minimumReleaseAge, null);
+	assert.equal(isScheduledNow(urgent), true);
+	assert.equal(urgent.automerge, false);
+});

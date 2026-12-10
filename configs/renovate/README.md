@@ -37,7 +37,8 @@ start with the base and add its opt-ins directly:
 
 The base includes `config:recommended`, ignores the observed GitHub Actions
 and autofix.ci Git authors and adds `dependencies` and, where applicable,
-`dependencies: toolchain`. It does not impose a schedule or automerge policy.
+`dependencies: toolchain`. It leaves automerge and the general schedule alone. Wrangler has its own
+creation window (see below).
 Later presets and repository rules can refine earlier ones. Put general
 grouping first and narrower compatibility or safety rules last.
 
@@ -48,7 +49,7 @@ grouping first and narrower compatibility or safety rules last.
 | `actions-anchors`  | Remote `uses: &anchor owner/repo@ref` declarations. Update the declaration, not `uses: *anchor`. Use the native manager for ordinary `uses:`. The template keeps refs in the consumer's pin policy. |
 | `mise-annotations` | Explicit `# renovate: datasource=… depName=…` on versions in root `mise.toml`, including inline tables and `[tools.<name>]` versions. Keep the actual backend in `[tool_alias]`.                    |
 | `dprint-plugins`   | npm plugins (including scopes) and kjanat's GitHub-release WASM plugins, in root and shared dprint configs. Checksummed references require a companion update and are not rewritten in isolation.   |
-| `bun-catalogs`     | Root Bun catalogs and npm aliases. This is for Renovate builds that do not already discover the same catalog entries.                                                                               |
+| `bun-catalogs`     | Bun `catalog` and named `catalogs` at the root or inside `workspaces`, including npm aliases. This is for Renovate builds that do not already discover the same catalog entries.                    |
 
 For a mise short name the native manager already recognizes, prefer not to
 annotate it. If you need to override the source, restrict a repository rule
@@ -85,9 +86,18 @@ whatever Node release happens to be newest.
 | `automerge`, `major-approval`, `lock-maintenance`, `security`, `forks`                  | Separate switches for workflows that need them. Review a repo's required checks before enabling automerge.                                   |
 | `mise-precision`                                                                        | Keeps a numeric mise selector at the precision the maintainer chose.                                                                         |
 | `toolchain-go`, `toolchain-node`, `toolchain-bun`, `toolchain-pnpm`, `toolchain-python` | Groups related declarations for one toolchain, without rewriting compatibility floors.                                                       |
+| `wrangler`                                                                              | Batches routine Wrangler and first-party Workers tooling in the same daily window. Does not set a release age for peers.                     |
 | `astro-cloudflare`, `typescript-tooling`, `vite-docs`, `wasm-tooling`                   | Compatibility groups narrower than a generic dependency batch.                                                                               |
 | `gomod-workspaces`                                                                      | Keeps Go module updates together and tidies affected modules.                                                                                |
 | `release-assets`                                                                        | Keeps automatic merge off for GitHub release-attachment updates. Load it after an automerge preset.                                          |
+
+Wrangler's ordinary PRs open in the **07:00–10:00 Europe/Amsterdam** window,
+with no Renovate release cooldown. Existing PRs can refresh outside that
+window. This is a creation window, not a guaranteed daily PR count. The
+optional `wrangler` preset applies the same window to its Workers peers.
+Load it before `astro-cloudflare` or a repository-specific SST group so the
+narrower group keeps its name. Cloudflare runtime dates and GitHub Actions
+refs are unaffected.
 
 Scheduling and cooling down are independent. If the newest allowed candidate is
 still aging, wait rather than open an outdated bump when Renovate supplies the

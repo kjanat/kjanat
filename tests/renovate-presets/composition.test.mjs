@@ -95,3 +95,32 @@ test('nice keeps all hosted components on the same ref', async () => {
 	assert.equal(config.automerge, undefined);
 	assert.equal(config.customManagers, undefined);
 });
+
+test('Wrangler cohorts preserve the base exemption and the narrower Astro grouping', async () => {
+	const nice = await preset('nice');
+	const config = await combine(...nice.extends.map((name) => name.slice(2)), 'wrangler', 'astro-cloudflare');
+	const lookup = (depName, manager = 'bun') =>
+		applyPackageRules({
+			...config,
+			manager,
+			datasource: 'npm',
+			depType: 'devDependencies',
+			depName,
+			packageName: depName,
+			updateType: 'patch',
+		});
+	const wrangler = await lookup('wrangler');
+	assert.equal(wrangler.groupSlug, 'astro-cloudflare');
+	assert.equal(wrangler.minimumReleaseAge, null);
+	assert.ok(wrangler.addLabels.includes('dependencies: toolchain'));
+	const mise = await lookup('wrangler', 'mise');
+	assert.equal(mise.groupSlug, 'cloudflare-workers');
+	assert.equal(mise.minimumReleaseAge, null);
+	const peer = await lookup('workerd', 'custom.jsonata');
+	assert.equal(peer.groupSlug, 'cloudflare-workers');
+	assert.deepEqual(peer.schedule, wrangler.schedule);
+	assert.equal(peer.minimumReleaseAge, '24 hours');
+	const unrelated = await lookup('eslint-plugin-react');
+	assert.deepEqual(unrelated.schedule, ['* * * * 1']);
+	assert.equal(unrelated.groupSlug, 'weekly-dev-dependencies');
+});

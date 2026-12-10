@@ -1,6 +1,8 @@
 {
 	"description": "Label dependency and toolchain updates and ignore routine GitHub automation commits.",
-	"extends": ["config:recommended"],
+	"extends": [
+		"config:recommended"
+	],
 	"gitIgnoredAuthors": [
 		"41898282+github-actions[bot]@users.noreply.github.com",
 		"github-actions[bot]@users.noreply.github.com",
@@ -77,6 +79,7 @@
 				"jest",
 				"playwright",
 				"@playwright/test",
+				"wrangler",
 				"kjanat/runner",
 				"runner-run",
 				"/^@types\\/node$/",
@@ -86,6 +89,24 @@
 			"addLabels": [
 				"dependencies: toolchain"
 			]
+		},
+		{
+			"description": "Throttle Wrangler branch creation without delaying releases.",
+			"matchDatasources": [
+				"npm"
+			],
+			"matchPackageNames": [
+				"wrangler"
+			],
+			"matchJsonata": [
+				"$not(isVulnerabilityAlert = true)"
+			],
+			"timezone": "Europe/Amsterdam",
+			"schedule": [
+				"* 7-9 * * *"
+			],
+			"updateNotScheduled": true,
+			"minimumReleaseAge": null
 		}
 	]
 }
