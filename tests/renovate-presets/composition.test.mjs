@@ -96,6 +96,21 @@ test('Effect ownership overrides the dev batch without affecting unrelated tools
 	assert.notEqual((await lookup('@effect/tsgo')).enabled, false);
 });
 
+test('Effect ownership follows the target package of a Bun catalog alias', async () => {
+	const config = await combine('bun-catalogs', 'effect-tsgo');
+	const { extractPackageFile } = await fromRenovate('modules/manager/custom/jsonata/index.js');
+	const manifest = { catalogs: { tools: { tsc: 'npm:typescript@5', oxlint: '1', 'oxlint-tsgolint': '0.1' } } };
+	const [manager] = config.customManagers;
+	const { deps } = await extractPackageFile(JSON.stringify(manifest), 'package.json', manager);
+	assert.deepEqual(deps.map((dep) => dep.packageName), ['typescript', 'oxlint', 'oxlint-tsgolint']);
+	for (const dep of deps) {
+		const input = { ...config, ...dep, manager: manager.customType };
+		assert.equal((await applyPackageRules(input)).enabled, false);
+		assert.notEqual((await applyPackageRules({ ...input, isVulnerabilityAlert: true })).enabled, false);
+		assert.notEqual((await applyPackageRules({ ...input, depType: 'other' })).enabled, false);
+	}
+});
+
 test('nice keeps all hosted components on the same ref', async () => {
 	const { parsePreset } = await fromRenovate('config/presets/parse.js');
 	const { canonicalizeRelativePresets } = await fromRenovate('config/presets/relative.js');

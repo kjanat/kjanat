@@ -117,38 +117,36 @@ describe('Actions YAML anchors', () => {
 		);
 	});
 
-	it('reads a full Git ref that contains characters such as ! up to whitespace, a quote or #', async () => {
+	for (const ref of ['release!prod', 'release#prod']) {
+		it(`pins and refreshes the complete ref ${ref} in every YAML quoting style`, async () => {
+			const [manager] = await config('actions-anchors');
+			for (const quote of ['', "'", '"']) {
+				const declaration = `- uses: &branch ${quote}owner/repo@${ref}${quote}`;
+				const content = `${declaration} # keep this note\r\n- uses: *branch\r\n`;
+				const [dep] = deps(regex.extractPackageFile(content, workflowPath, manager));
+				assert.equal(dep.currentValue, ref);
+				const pinned = await rewrite(manager, content, workflowPath, regex, 0, { newDigest: sha });
+				const pinnedDeclaration = `- uses: &branch ${quote}owner/repo@${sha}${quote} # ${ref}`;
+				assert.equal(pinned, content.replace(declaration, pinnedDeclaration));
+				const [pin] = deps(regex.extractPackageFile(pinned, workflowPath, manager));
+				assert.equal(pin.currentValue, ref);
+				assert.equal(pin.currentDigest, sha);
+				assert.equal(
+					await rewrite(manager, pinned, workflowPath, regex, 0, { newDigest: newSha }),
+					pinned.replace(sha, newSha),
+				);
+				assert.equal(
+					await rewrite(manager, content, workflowPath, regex, 0, { newValue: 'next' }),
+					content.replace(ref, 'next'),
+				);
+			}
+		});
+	}
+
+	it('skips a quoted scalar when only a prefix looks like a supported action ref', async () => {
 		const [manager] = await config('actions-anchors');
-		const content = [
-			'jobs:',
-			'  test:',
-			'    steps:',
-			'      - uses: &bang owner/repo@release!prod',
-			'      - uses: &quoted "owner/repo@release!prod" # note',
-			`      - uses: &pinned owner/repo@${sha} # release!prod`,
-			'',
-		].join('\n');
-		const custom = deps(regex.extractPackageFile(content, workflowPath, manager));
-		assert.deepEqual(
-			custom.map(({ depName, currentValue, currentDigest }) => [depName, currentValue, currentDigest]),
-			[
-				['owner/repo', 'release!prod', undefined],
-				['owner/repo', 'release!prod', undefined],
-				['owner/repo', 'release!prod', sha],
-			],
-		);
-		assert.equal(
-			await rewrite(manager, content, workflowPath, regex, 0, { newValue: 'release!next' }),
-			content.replace('owner/repo@release!prod\n', 'owner/repo@release!next\n'),
-		);
-		assert.equal(
-			await rewrite(manager, content, workflowPath, regex, 1, { newValue: 'release!next' }),
-			content.replace('"owner/repo@release!prod"', '"owner/repo@release!next"'),
-		);
-		assert.equal(
-			await rewrite(manager, content, workflowPath, regex, 2, { newValue: 'release!next', newDigest: newSha }),
-			content.replace(`@${sha} # release!prod`, `@${newSha} # release!next`),
-		);
+		const content = `- uses: &quoted "owner/repo@release # inside quotes"`;
+		assert.deepEqual(deps(regex.extractPackageFile(content, workflowPath, manager)), []);
 	});
 });
 

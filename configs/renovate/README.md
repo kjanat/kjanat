@@ -97,10 +97,14 @@ configuration before it resolves any presets, so extending `forks` alone does
 not help. Set `"forkProcessing": "enabled"` directly in the fork's root
 configuration, or enable `forkProcessing` in the global bot configuration.
 
-Wrangler's ordinary PRs open in the **07:00–10:00 Europe/Amsterdam** window,
-with no Renovate release cooldown. Existing PRs can refresh outside that
-window. This is a creation window, not a guaranteed daily PR count. The
-optional `wrangler` preset applies the same window to its Workers peers.
+With `base`, ordinary Wrangler PRs open between **07:00 and 10:00
+Europe/Amsterdam** and can refresh outside that window. The base clears
+Wrangler's release age. Extending just `cooldown` and `wrangler` keeps the
+24-hour wait. The window controls when branches open, so the daily count can vary.
+The optional `wrangler` preset groups non-breaking minor and patch updates of
+Wrangler and its Workers peers in that daily window. Other peer updates follow
+the repository schedule. For example, with `nice`, a major `workerd` update
+uses the Monday window.
 Load it before `astro-cloudflare` or a repository-specific SST group so the
 narrower group keeps its name. Cloudflare runtime dates and GitHub Actions
 refs are unaffected.

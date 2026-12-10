@@ -7,14 +7,17 @@
 				"/^\\.github\\/(?:workflows\\/[^/]+\\.ya?ml|(?:actions\\/.*\\/)?action\\.ya?ml)$/",
 				"/^action\\.ya?ml$/"
 			],
+			"matchStringsStrategy": "recursive",
 			"matchStrings": [
-				"(?:^|\\r?\\n)[ \\t]*(?:-[ \\t]+)?uses[ \\t]*:[ \\t]+&[\\w-]+[ \\t]+[\"']?(?<depName>[\\w.-]+\\/[\\w.-]+)(?<subpath>\\/[^@\\s\"']+)?@(?:(?<currentDigest>[a-fA-F0-9]{40})[\"']?[ \t]+#[ \t]+(?<pinRef>[^\\s\"'#]+)|(?<ref>[^\\s\"'#]+)[\"']?(?:[ \t]+#[ \t]+[^\\s\"'#]+)?)"
+				"(?:^|\\r?\\n)[ \\t]*(?:-[ \\t]+)?uses[ \\t]*:[ \\t]+&[\\w-]+[ \\t]+[^\\r\\n]+",
+				"^[^&]*&[\\w-]+[ \\t]+(?:\"[^\"\\s']+\"|'[^'\\s\"]+'|[^\\s\"']+)(?:[ \\t]+#.*)?[ \\t]*$",
+				"^[^&]*&[\\w-]+[ \\t]+[\"']?(?<depName>[\\w.-]+\\/[\\w.-]+)(?<subpath>\\/[^@\\s\"']+)?@(?:(?<currentDigest>[a-fA-F0-9]{40})[\"']?[ \t]+#[ \t]+(?<pinRef>\\S+)|(?<ref>[^\\s\"']+)[\"']?)"
 			],
 			"currentValueTemplate": "{{#if currentDigest}}{{{pinRef}}}{{else}}{{{ref}}}{{/if}}",
 			"datasourceTemplate": "{{#if currentDigest}}{{#if (equals (replace \"^v?[0-9]\" \"\" pinRef) pinRef)}}github-digest{{else}}github-tags{{/if}}{{else}}{{#unless (equals (replace \"^[a-fA-F0-9]{40}$\" \"\" ref) \"\")}}{{#if (equals (replace \"^v?[0-9]\" \"\" ref) ref)}}github-digest{{else}}github-tags{{/if}}{{/unless}}{{/if}}",
 			"versioningTemplate": "{{#if currentDigest}}{{#if (equals (replace \"^v?[0-9]\" \"\" pinRef) pinRef)}}exact{{else}}github-actions{{/if}}{{else}}{{#if (equals (replace \"^v?[0-9]\" \"\" ref) ref)}}exact{{else}}github-actions{{/if}}{{/if}}",
 			"depTypeTemplate": "{{#if (containsString subpath \"/.github/workflows/\")}}workflow{{else}}action{{/if}}",
-			"autoReplaceStringTemplate": "{{{replace \"@.*$\" \"\" replaceString}}}@{{#if newDigest}}{{{newDigest}}}{{else}}{{#if currentDigest}}{{{currentDigest}}}{{else}}{{#if newValue}}{{{newValue}}}{{else}}{{{currentValue}}}{{/if}}{{/if}}{{/if}}{{{replace \"^[^@]*@[^\\s\\\"'#]+([\\\"']?)(.*)$\" \"$1\" replaceString}}}{{#if currentDigest}} # {{#if newValue}}{{{newValue}}}{{else}}{{{currentValue}}}{{/if}}{{else}}{{#if newDigest}} # {{#if newValue}}{{{newValue}}}{{else}}{{{currentValue}}}{{/if}}{{/if}}{{{replace \"^[^@]*@[^\\s\\\"'#]+([\\\"']?)(.*)$\" \"$2\" replaceString}}}{{/if}}"
+			"autoReplaceStringTemplate": "{{{replace \"@.*$\" \"\" replaceString}}}@{{#if newDigest}}{{{newDigest}}}{{else}}{{#if currentDigest}}{{{currentDigest}}}{{else}}{{#if newValue}}{{{newValue}}}{{else}}{{{currentValue}}}{{/if}}{{/if}}{{/if}}{{{replace \"^[^@]*@[^\\s\\\"']+([\\\"']?)(.*)$\" \"$1\" replaceString}}}{{#if currentDigest}} # {{#if newValue}}{{{newValue}}}{{else}}{{{currentValue}}}{{/if}}{{else}}{{#if newDigest}} # {{#if newValue}}{{{newValue}}}{{else}}{{{currentValue}}}{{/if}}{{/if}}{{/if}}"
 		}
 	]
 }

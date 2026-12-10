@@ -254,3 +254,26 @@ test('Wrangler gets a daily creation window but no age gate, even with weekly an
 	assert.equal(isScheduledNow(urgent), true);
 	assert.equal(urgent.automerge, false);
 });
+
+test('Wrangler waits for the newest pending release when its effective cooldown is enabled', async (t) => {
+	t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-15T06:10:00Z') });
+	const override = { packageRules: [{ matchPackageNames: ['wrangler'], minimumReleaseAge: '48 hours' }] };
+	const defaults = { ...getConfig(), semanticCommits: 'disabled' };
+	for (const config of [combine(defaults, cooldown), combine(defaults, base, cooldown, override)]) {
+		const dep = fixture('wrangler', { currentValue: '4.0.0', currentVersion: '4.0.0' });
+		const lookup = await apply(dep, config);
+		const releases = [
+			{ version: '4.1.0', releaseTimestamp: '2026-12-12T00:00:00Z' },
+			{ version: '4.2.0', releaseTimestamp: '2026-12-15T06:09:00Z' },
+		];
+		const { release, pendingReleases } = await filterInternalChecks(lookup, npmVersioning, 'non-major', releases);
+		assert.equal(release.version, '4.1.0');
+		const pendingVersions = pendingReleases.map(({ version }) => version);
+		assert.deepEqual(pendingVersions, ['4.2.0']);
+		const update = { updateType: 'minor', newVersion: release.version, newValue: release.version, pendingVersions };
+		const proposals = await flattenUpdates(config, {
+			bun: [{ packageFile: 'package.json', deps: [{ ...dep, updates: [update] }] }],
+		});
+		assert.deepEqual(proposals, []);
+	}
+});

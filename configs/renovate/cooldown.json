@@ -6,7 +6,7 @@
 	"packageRules": [
 		{
 			"matchJsonata": [
-				"$not(isVulnerabilityAlert = true) and $count(pendingVersions) > 0 and $not(datasource = \"npm\" and packageName = \"wrangler\")"
+				"$not(isVulnerabilityAlert = true) and $count(pendingVersions) > 0"
 			],
 			"enabled": false
 		}
