@@ -1,0 +1,10 @@
+{
+	"description": "Open routine update branches on Mondays in Amsterdam time, but let existing branches refresh throughout the week.",
+	"timezone": "Europe/Amsterdam",
+	"schedule": [
+		"* * * * 1"
+	],
+	"updateNotScheduled": true,
+	"prConcurrentLimit": 4,
+	"prHourlyLimit": 2
+}

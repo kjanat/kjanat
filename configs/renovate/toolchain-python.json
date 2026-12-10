@@ -1,0 +1,38 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"description": "Batch routine Python tool pins and container image updates, not the package requires-python floor.",
+	"packageRules": [
+		{
+			"matchManagers": [
+				"mise",
+				"asdf",
+				"pyenv",
+				"dockerfile"
+			],
+			"matchPackageNames": [
+				"python",
+				"python/cpython",
+				"actions/python-versions",
+				"docker.io/library/python"
+			],
+			"matchUpdateTypes": [
+				"minor",
+				"patch"
+			],
+			"groupName": "Python toolchain",
+			"groupSlug": "python-toolchain"
+		},
+		{
+			"matchManagers": [
+				"pep621"
+			],
+			"matchDepTypes": [
+				"requires-python"
+			],
+			"matchPackageNames": [
+				"python"
+			],
+			"enabled": false
+		}
+	]
+}

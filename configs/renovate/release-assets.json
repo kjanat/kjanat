@@ -1,0 +1,9 @@
+{
+	"description": "Review release assets and their generated companions together without automatic merge.",
+	"packageRules": [
+		{
+			"matchDatasources": ["github-release-attachments"],
+			"automerge": false
+		}
+	]
+}

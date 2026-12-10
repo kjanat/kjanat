@@ -1,0 +1,68 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"description": "Batch Go patch updates to explicit toolchains without raising the go.mod or go.work minimum version.",
+	"customManagers": [
+		{
+			"customType": "regex",
+			"managerFilePatterns": [
+				"/(^|\\/)go\\.work$/"
+			],
+			"matchStrings": [
+				"(?:^|\\r?\\n)[ \\t]*toolchain[ \\t]+go(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)[ \\t]*(?://[^\\r\\n]*)?(?:\\r?\\n|$)"
+			],
+			"depNameTemplate": "go",
+			"datasourceTemplate": "golang-version",
+			"depTypeTemplate": "go.work.toolchain"
+		}
+	],
+	"packageRules": [
+		{
+			"matchManagers": [
+				"gomod"
+			],
+			"matchDepTypes": [
+				"golang"
+			],
+			"enabled": false
+		},
+		{
+			"matchManagers": [
+				"gomod",
+				"mise",
+				"custom.regex"
+			],
+			"matchDepTypes": [
+				"toolchain",
+				"tools",
+				"go.work.toolchain"
+			],
+			"matchPackageNames": [
+				"go",
+				"golang/go",
+				"actions/go-versions"
+			],
+			"matchUpdateTypes": [
+				"patch"
+			],
+			"groupName": "Go toolchain",
+			"groupSlug": "go-toolchain"
+		},
+		{
+			"matchManagers": [
+				"dockerfile"
+			],
+			"matchDatasources": [
+				"docker"
+			],
+			"matchPackageNames": [
+				"golang",
+				"docker.io/library/golang"
+			],
+			"matchUpdateTypes": [
+				"patch"
+			],
+			"groupName": "Go toolchain",
+			"groupSlug": "go-toolchain"
+		}
+	]
+}

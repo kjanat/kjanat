@@ -1,0 +1,35 @@
+{
+	"description": "Group routine npm and Bun devDependency updates across a workspace. Compose with weekly for a creation schedule.",
+	"packageRules": [
+		{
+			"matchManagers": [
+				"bun",
+				"npm"
+			],
+			"matchDepTypes": [
+				"devDependencies"
+			],
+			"matchUpdateTypes": [
+				"minor",
+				"patch"
+			],
+			"matchPackageNames": [
+				"!@effect/tsgo",
+				"!typescript",
+				"!@typescript/native-preview",
+				"!oxlint",
+				"!oxlint-tsgolint",
+				"!astro",
+				"!@astrojs/cloudflare",
+				"!@cloudflare/vite-plugin",
+				"!wrangler"
+			],
+			"matchJsonata": [
+				"$not(isVulnerabilityAlert = true) and $not(isBreaking = true)"
+			],
+			"groupName": "Weekly dev dependencies",
+			"groupSlug": "weekly-dev-dependencies",
+			"groupSingleUpdates": true
+		}
+	]
+}

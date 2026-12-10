@@ -1,0 +1,56 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"description": "Batch routine pnpm toolchain and packageManager updates without changing the supported engines range.",
+	"packageRules": [
+		{
+			"matchManagers": [
+				"mise",
+				"asdf",
+				"dockerfile"
+			],
+			"matchPackageNames": [
+				"pnpm",
+				"pnpm/pnpm"
+			],
+			"matchUpdateTypes": [
+				"minor",
+				"patch"
+			],
+			"groupName": "pnpm toolchain",
+			"groupSlug": "pnpm-toolchain"
+		},
+		{
+			"matchManagers": [
+				"npm",
+				"bun"
+			],
+			"matchDepTypes": [
+				"packageManager",
+				"devEngines.packageManager",
+				"volta"
+			],
+			"matchPackageNames": [
+				"pnpm"
+			],
+			"matchUpdateTypes": [
+				"minor",
+				"patch"
+			],
+			"groupName": "pnpm toolchain",
+			"groupSlug": "pnpm-toolchain"
+		},
+		{
+			"matchManagers": [
+				"npm",
+				"bun"
+			],
+			"matchDepTypes": [
+				"engines"
+			],
+			"matchPackageNames": [
+				"pnpm"
+			],
+			"enabled": false
+		}
+	]
+}

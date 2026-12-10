@@ -1,0 +1,17 @@
+{
+	"customManagers": [
+		{
+			"customType": "jsonata",
+			"description": "Track default and named Bun catalogs, including npm aliases",
+			"fileFormat": "json",
+			"managerFilePatterns": [
+				"/^package\\.json$/"
+			],
+			"matchStrings": [
+				"($deps := function($entries) { $type($entries) = \"object\" ? $each($entries, function($value, $name) { $type($value) = \"string\" ? ($spec := $trim($value); $alias := $match($spec, /^npm:((?:@[^\\s@/]+\\/)?[^\\s@/]+)@([^@]+)$/); $range := $exists($alias) ? $alias.groups[1] : $spec; ($range != \"\" and ($exists($alias) or $substring($spec, 0, 4) != \"npm:\") and $not($contains($range, /^(catalog|workspace|file|link|git|https?):/))) ? { \"depName\": $name, \"packageName\": $exists($alias) ? $alias.groups[0] : $name, \"currentValue\": $range }) }) }; $flatten := function($groups) { $reduce($groups, function($all, $entries) { $append($all, $entries) }, []) }; $named := function($catalogs) { $type($catalogs) = \"object\" ? $flatten([$each($catalogs, function($entries) { $deps($entries) })]) }; $flatten([$deps(catalog), $named(catalogs), $deps(workspaces.catalog), $named(workspaces.catalogs)]))"
+			],
+			"datasourceTemplate": "npm",
+			"depTypeTemplate": "bun.catalog"
+		}
+	]
+}

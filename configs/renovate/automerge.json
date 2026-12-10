@@ -1,0 +1,19 @@
+{
+	"description": "Automerge routine non-breaking updates using required GitHub checks; excludes security alerts, majors and lockfile maintenance.",
+	"packageRules": [
+		{
+			"matchUpdateTypes": [
+				"minor",
+				"patch"
+			],
+			"matchJsonata": [
+				"$not(isVulnerabilityAlert = true) and $not(isBreaking = true)"
+			],
+			"automerge": true,
+			"automergeType": "pr",
+			"platformAutomerge": true,
+			"automergeStrategy": "squash",
+			"ignoreTests": false
+		}
+	]
+}

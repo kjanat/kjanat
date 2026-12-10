@@ -1,0 +1,40 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"description": "Batch routine WebAssembly tool updates without changing publication or automerge policy.",
+	"packageRules": [
+		{
+			"matchManagers": [
+				"cargo"
+			],
+			"matchPackageNames": [
+				"wasm-encoder",
+				"wasmparser",
+				"wit-bindgen"
+			],
+			"matchUpdateTypes": [
+				"minor",
+				"patch"
+			],
+			"groupName": "WebAssembly tooling",
+			"groupSlug": "wasm-tooling"
+		},
+		{
+			"matchManagers": [
+				"mise",
+				"asdf"
+			],
+			"matchPackageNames": [
+				"wasm-tools",
+				"wit-bindgen",
+				"bytecodealliance/wasm-tools",
+				"bytecodealliance/wit-bindgen"
+			],
+			"matchUpdateTypes": [
+				"minor",
+				"patch"
+			],
+			"groupName": "WebAssembly tooling",
+			"groupSlug": "wasm-tooling"
+		}
+	]
+}

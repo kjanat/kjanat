@@ -1,0 +1,58 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"description": "Batch routine Node developer-toolchain updates, leaving declared Node compatibility ranges under maintainer control.",
+	"packageRules": [
+		{
+			"matchManagers": [
+				"mise",
+				"asdf",
+				"nodenv",
+				"nvm",
+				"dockerfile"
+			],
+			"matchPackageNames": [
+				"node",
+				"nodejs/node",
+				"docker.io/library/node"
+			],
+			"matchUpdateTypes": [
+				"minor",
+				"patch"
+			],
+			"groupName": "Node.js toolchain",
+			"groupSlug": "node-toolchain"
+		},
+		{
+			"matchManagers": [
+				"npm",
+				"bun"
+			],
+			"matchDepTypes": [
+				"devEngines.runtime",
+				"volta"
+			],
+			"matchPackageNames": [
+				"node"
+			],
+			"matchUpdateTypes": [
+				"minor",
+				"patch"
+			],
+			"groupName": "Node.js toolchain",
+			"groupSlug": "node-toolchain"
+		},
+		{
+			"matchManagers": [
+				"npm",
+				"bun"
+			],
+			"matchDepTypes": [
+				"engines"
+			],
+			"matchPackageNames": [
+				"node"
+			],
+			"enabled": false
+		}
+	]
+}

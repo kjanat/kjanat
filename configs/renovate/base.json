@@ -1,0 +1,112 @@
+{
+	"description": "Label dependency and toolchain updates and ignore routine GitHub automation commits.",
+	"extends": [
+		"config:recommended"
+	],
+	"gitIgnoredAuthors": [
+		"41898282+github-actions[bot]@users.noreply.github.com",
+		"github-actions[bot]@users.noreply.github.com",
+		"114827586+autofix-ci[bot]@users.noreply.github.com"
+	],
+	"addLabels": [
+		"dependencies"
+	],
+	"packageRules": [
+		{
+			"matchDepTypes": [
+				"packageManager",
+				"devEngines.runtime",
+				"devEngines.packageManager",
+				"node",
+				"mise-tool"
+			],
+			"addLabels": [
+				"dependencies: toolchain"
+			]
+		},
+		{
+			"matchPackageNames": [
+				"node",
+				"nodejs",
+				"actions/node-versions",
+				"bun",
+				"oven-sh/bun",
+				"deno",
+				"denoland/deno",
+				"python",
+				"python/cpython",
+				"actions/python-versions",
+				"go",
+				"golang/go",
+				"actions/go-versions",
+				"rust",
+				"rust-lang/rust",
+				"zig",
+				"ziglang/zig",
+				"npm",
+				"pnpm",
+				"yarn",
+				"corepack",
+				"typescript",
+				"@typescript/native-preview",
+				"@effect/tsgo",
+				"tsrs",
+				"tsdown",
+				"rollup",
+				"rolldown",
+				"esbuild",
+				"vite",
+				"@biomejs/biome",
+				"biome",
+				"biomejs/biome",
+				"dprint",
+				"kprint",
+				"kjanat/kprint",
+				"@kjanat/fmt",
+				"prettier",
+				"eslint",
+				"oxlint",
+				"oxlint-tsgolint",
+				"golangci-lint",
+				"golangci/golangci-lint",
+				"actionlint",
+				"rhysd/actionlint",
+				"kjanat/actionlint",
+				"shellcheck",
+				"koalaman/shellcheck",
+				"rshellcheck",
+				"vitest",
+				"jest",
+				"playwright",
+				"@playwright/test",
+				"wrangler",
+				"kjanat/runner",
+				"runner-run",
+				"/^@types\\/node$/",
+				"/^@vitest\\//",
+				"/^@typescript-eslint\\//"
+			],
+			"addLabels": [
+				"dependencies: toolchain"
+			]
+		},
+		{
+			"description": "Throttle Wrangler branch creation without delaying releases.",
+			"matchDatasources": [
+				"npm"
+			],
+			"matchPackageNames": [
+				"wrangler"
+			],
+			"matchJsonata": [
+				"$not(isVulnerabilityAlert = true)"
+			],
+			"timezone": "Europe/Amsterdam",
+			"schedule": [
+				"* 7-9 * * *"
+			],
+			"updateNotScheduled": true,
+			"minimumReleaseAge": null
+		}
+	]
+}

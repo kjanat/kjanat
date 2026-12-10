@@ -1,0 +1,16 @@
+{
+	"customManagers": [
+		{
+			"customType": "regex",
+			"description": "Track annotated tool versions in the root mise.toml",
+			"managerFilePatterns": [
+				"/^mise\\.toml$/"
+			],
+			"matchStrings": [
+				"(?:^|\\r?\\n)[ \\t]*(?:[\\w-]+|\"[\\w-]+\"|'[\\w-]+')[ \\t]*=[ \\t]*(?:\\{[ \\t]*version[ \\t]*=[ \\t]*)?[\"'](?<currentValue>[^\"'\\r\\n]+)[\"'][^\\r\\n]*?#[ \\t]+renovate:[ \\t]+datasource=(?<datasource>\\S+)[ \\t]+depName=(?<depName>\\S+)"
+			],
+			"extractVersionTemplate": "^(?:v|version_)?(?<version>.+)$",
+			"depTypeTemplate": "mise-tool"
+		}
+	]
+}

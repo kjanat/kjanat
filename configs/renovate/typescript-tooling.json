@@ -1,0 +1,29 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"description": "Batch routine updates to TypeScript tooling that need compatibility testing together.",
+	"packageRules": [
+		{
+			"matchManagers": [
+				"npm",
+				"bun",
+				"custom.jsonata"
+			],
+			"matchDatasources": [
+				"npm"
+			],
+			"matchPackageNames": [
+				"typescript",
+				"typescript-eslint",
+				"@typescript-eslint/parser",
+				"@typescript-eslint/eslint-plugin",
+				"@typescript-eslint/utils"
+			],
+			"matchUpdateTypes": [
+				"minor",
+				"patch"
+			],
+			"groupName": "TypeScript tooling",
+			"groupSlug": "typescript-tooling"
+		}
+	]
+}
