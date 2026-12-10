@@ -4,6 +4,7 @@ name: action Node preset
 on:
   pull_request:
     paths: &paths
+      - renovate.json
       - configs/renovate-action-node.*
       - configs/renovate/**
       - tests/renovate-presets/**

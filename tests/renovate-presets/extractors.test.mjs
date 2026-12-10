@@ -204,6 +204,26 @@ it('tracks annotated mise aliases without changing native detections', async () 
 	);
 });
 
+it('rewrites only the annotated mise version with global replacement enabled', async () => {
+	const [manager] = await config('mise-annotations');
+	const annotation = '# renovate: datasource=npm depName=example';
+	const fixtures = [
+		[`tool-1 = "1" ${annotation}`, `tool-1 = "2" ${annotation}`],
+		[
+			`"tool-1" = { version = '1', option = '1' } ${annotation}-1`,
+			`"tool-1" = { version = '2', option = '1' } ${annotation}-1`,
+		],
+		[`[tools.tool-1]\r\nversion = '1' ${annotation}`, `[tools.tool-1]\r\nversion = '2' ${annotation}`],
+	];
+	for (const [before, after] of fixtures) {
+		const prefix = '[tools]\r\nother = "1"\r\n';
+		assert.equal(
+			await rewrite(manager, prefix + before, 'mise.toml', regex, 0, { newValue: '2', autoReplaceGlobalMatch: true }),
+			prefix + after,
+		);
+	}
+});
+
 it('reads Bun catalog versions and npm aliases without touching regular dependencies', async () => {
 	const [manager] = await config('bun-catalogs');
 	const content = JSON.stringify(
