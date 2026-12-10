@@ -4,10 +4,11 @@
 	"packageRules": [
 		{
 			"matchManagers": [
-				"mise"
+				"mise",
+				"custom.regex"
 			],
 			"matchJsonata": [
-				"$exists($match(currentValue, /^v?[0-9]+(\\.[0-9]+){0,2}$/)) and $exists($match(newValue, /^v?[0-9]+(\\.[0-9]+){0,2}$/)) and $count($split(currentValue, '.')) != $count($split(newValue, '.'))"
+				"(manager = \"mise\" or depType = \"mise-tool\") and $exists($match(currentValue, /^v?[0-9]+(\\.[0-9]+){0,2}$/)) and $exists($match(newValue, /^v?[0-9]+(\\.[0-9]+){0,2}$/)) and $count($split(currentValue, '.')) != $count($split(newValue, '.'))"
 			],
 			"enabled": false
 		}

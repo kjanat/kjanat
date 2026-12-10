@@ -47,6 +47,18 @@ test('mise numeric declarations retain their precision; lockfile-only updates an
 	}
 });
 
+test('mise precision also applies to annotated selectors, scoped to mise-tool dependencies', async () => {
+	const { packageRules } = await preset('mise-precision');
+	const { customManagers } = await preset('mise-annotations');
+	const content = 'tool = "1.2" # renovate: datasource=npm depName=tool';
+	const [dep] = await extract('custom/regex', content, 'mise.toml', customManagers[0]);
+	assert.equal(dep.depType, 'mise-tool');
+	assert.equal((await rule(packageRules, 'regex', { ...dep, newValue: '1.3.4' })).enabled, false);
+	assert.notEqual((await rule(packageRules, 'regex', { ...dep, newValue: '1.3' })).enabled, false);
+	const other = { ...dep, depType: 'action', newValue: '1.3.4' };
+	assert.notEqual((await rule(packageRules, 'regex', other)).enabled, false);
+});
+
 test('Go batches explicit go.mod, go.work, mise and Docker toolchains without rewriting the floor', async () => {
 	const { customManagers, packageRules } = await preset('toolchain-go');
 	const [minimum, toolchain] = await extract(
