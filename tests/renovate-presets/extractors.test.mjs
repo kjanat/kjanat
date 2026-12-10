@@ -244,7 +244,10 @@ it('extracts a catalog version once alongside the native Bun manager', async () 
 	const versions = [...native[0].deps, ...custom.deps].filter(
 		(dep) => dep.depName === 'tool' && dep.currentValue === '^1.0.0',
 	);
-	assert.deepEqual(versions.map((dep) => dep.depType), ['bun.catalog']);
+	assert.deepEqual(
+		versions.map((dep) => dep.depType),
+		['bun.catalog'],
+	);
 });
 
 it('routes equally named and versioned dependencies to their exact Bun catalog', async () => {
