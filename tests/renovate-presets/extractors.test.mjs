@@ -116,6 +116,40 @@ describe('Actions YAML anchors', () => {
 			workflow.replace('nested/action@main"', `nested/action@${newSha}" # main`),
 		);
 	});
+
+	it('reads a full Git ref that contains characters such as ! up to whitespace, a quote or #', async () => {
+		const [manager] = await config('actions-anchors');
+		const content = [
+			'jobs:',
+			'  test:',
+			'    steps:',
+			'      - uses: &bang owner/repo@release!prod',
+			'      - uses: &quoted "owner/repo@release!prod" # note',
+			`      - uses: &pinned owner/repo@${sha} # release!prod`,
+			'',
+		].join('\n');
+		const custom = deps(regex.extractPackageFile(content, workflowPath, manager));
+		assert.deepEqual(
+			custom.map(({ depName, currentValue, currentDigest }) => [depName, currentValue, currentDigest]),
+			[
+				['owner/repo', 'release!prod', undefined],
+				['owner/repo', 'release!prod', undefined],
+				['owner/repo', 'release!prod', sha],
+			],
+		);
+		assert.equal(
+			await rewrite(manager, content, workflowPath, regex, 0, { newValue: 'release!next' }),
+			content.replace('owner/repo@release!prod\n', 'owner/repo@release!next\n'),
+		);
+		assert.equal(
+			await rewrite(manager, content, workflowPath, regex, 1, { newValue: 'release!next' }),
+			content.replace('"owner/repo@release!prod"', '"owner/repo@release!next"'),
+		);
+		assert.equal(
+			await rewrite(manager, content, workflowPath, regex, 2, { newValue: 'release!next', newDigest: newSha }),
+			content.replace(`@${sha} # release!prod`, `@${newSha} # release!next`),
+		);
+	});
 });
 
 it('tracks npm and WASM dprint plugins but never updates existing checksum suffixes', async () => {

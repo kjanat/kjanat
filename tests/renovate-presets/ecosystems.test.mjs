@@ -19,7 +19,7 @@ const { doAutoReplace } = await loadRenovate('workers/repository/update/branch/a
 const extract = async (manager, content, packageFile, config = {}) => {
 	const entry = manager === 'npm' ? 'npm/extract/index.js' : `${manager}/index.js`;
 	const { extractPackageFile } = await loadRenovate(`modules/manager/${entry}`);
-	return (await extractPackageFile(content, packageFile, config)).deps;
+	return (await extractPackageFile(content, packageFile, config))?.deps ?? [];
 };
 const localDir = await mkdtemp(join(tmpdir(), 'renovate-ecosystems-'));
 GlobalConfig.set({ localDir });
@@ -80,6 +80,26 @@ test('Go batches explicit go.mod, go.work, mise and Docker toolchains without re
 	assert.equal((await rule(packageRules, 'mise', mise)).groupSlug, 'go-toolchain');
 	const [docker] = await extract('dockerfile', 'FROM golang:1.25.0\n', 'Dockerfile', {});
 	assert.equal((await rule(packageRules, 'dockerfile', docker)).groupSlug, 'go-toolchain');
+});
+
+test('Go workspace toolchains with a trailing comment are tracked and keep the comment', async () => {
+	const { customManagers } = await preset('toolchain-go');
+	for (const content of [
+		'go 1.24\n\ntoolchain go1.25.0 // pinned toolchain\n\nuse ./module\n',
+		'go 1.24\r\n\r\ntoolchain go1.25.0\t// pinned toolchain\r\n',
+		'toolchain go1.25.0//pinned\n',
+	]) {
+		const [workspace] = await extract('custom/regex', content, 'go.work', customManagers[0]);
+		assert.equal(workspace.currentValue, '1.25.0', JSON.stringify(content));
+		const changed = await doAutoReplace(
+			{ ...workspace, manager: 'regex', packageFile: 'go.work', depIndex: 0, newValue: '1.25.1', ...customManagers[0] },
+			content,
+			false,
+		);
+		assert.equal(changed, content.replace('toolchain go1.25.0', 'toolchain go1.25.1'));
+	}
+	const commentedOut = await extract('custom/regex', '// toolchain go1.20.0\n', 'go.work', customManagers[0]);
+	assert.equal(commentedOut.length, 0);
 });
 
 test('Go workspaces tidy connected modules and group ordinary non-major Go dependencies', async () => {
@@ -190,4 +210,28 @@ test('ecosystem presets group their compatibility cohorts, not unrelated tools o
 test('fork opt-in is independent of grouping, scheduling and automerge', async () => {
 	const { $schema, description, ...settings } = await preset('forks');
 	assert.deepEqual(settings, { forkProcessing: 'enabled' });
+});
+
+test('extending the forks preset does not enable an autodiscovered fork; a root forkProcessing setting does', async () => {
+	const api = (await loadRenovate('modules/platform/api.js')).default;
+	const { setPlatformApi } = await loadRenovate('modules/platform/index.js');
+	const { initApis } = await loadRenovate('workers/repository/init/apis.js');
+	const forks = await preset('forks');
+	assert.match(forks.description, /directly in its root configuration/);
+	const skipped = async (repoConfig) => {
+		api.set('github', {
+			initRepo: async () => ({ defaultBranch: 'master', isFork: true }),
+			getJsonFile: async () => repoConfig,
+		});
+		setPlatformApi('github');
+		try {
+			await initApis({ forkProcessing: 'auto' });
+			return false;
+		} catch (error) {
+			assert.equal(error.message, 'fork');
+			return true;
+		}
+	};
+	assert.equal(await skipped({ extends: ['github>kjanat/kjanat//configs/renovate/forks'] }), true);
+	assert.equal(await skipped({ forkProcessing: 'enabled', extends: ['github>kjanat/kjanat//configs/renovate/forks'] }), false);
 });

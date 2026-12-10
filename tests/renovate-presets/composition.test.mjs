@@ -9,12 +9,33 @@ assert.ok(root, 'Set RENOVATE_PACKAGE_ROOT to the installed Renovate package dir
 const fromRenovate = (path) => import(pathToFileURL(join(root, 'dist', path)).href);
 const { mergeChildConfig } = await fromRenovate('config/utils.js');
 const { applyPackageRules } = await fromRenovate('util/package-rules/index.js');
+const { resolveConfigPresets } = await fromRenovate('config/presets/index.js');
 
 const preset = async (name) =>
 	JSON.parse(await readFile(new URL(`../../configs/renovate/${name}.json`, import.meta.url), 'utf8'));
 
 async function combine(...names) {
 	return (await Promise.all(names.map(preset))).reduce(mergeChildConfig, {});
+}
+
+// Inlines relative `./name` extends from this repository, so Renovate can then
+// resolve the inherited internal presets (such as `config:recommended`) offline.
+async function inlineLocalPresets(config) {
+	const { extends: entries = [], ...rest } = config;
+	let resolved = {};
+	for (const entry of entries) {
+		const local = /^\.\/([\w-]+)$/.exec(entry);
+		resolved = mergeChildConfig(
+			resolved,
+			local ? await inlineLocalPresets(await preset(local[1])) : { extends: [entry] },
+		);
+	}
+	return mergeChildConfig(resolved, rest);
+}
+
+async function resolveEffective(...names) {
+	const { config } = await resolveConfigPresets(await inlineLocalPresets(await combine(...names)));
+	return config;
 }
 
 test('extractors compose with the base without adding schedule or automerge policies', async () => {
@@ -93,7 +114,13 @@ test('nice keeps all hosted components on the same ref', async () => {
 	assert.equal(config.vulnerabilityAlerts.automerge, false);
 	assert.ok(config.addLabels.includes('dependencies'));
 	assert.equal(config.automerge, undefined);
-	assert.equal(config.customManagers, undefined);
+	// `base` extends `config:recommended`, which brings its own custom managers
+	// (tsconfig replacements and the PHP runtime extractor). `nice` must not add
+	// the optional catalogue or other extractors on top of those.
+	const base = await resolveEffective('base');
+	const effective = await resolveEffective(...components);
+	assert.ok(base.customManagers.length > 0);
+	assert.deepEqual(effective.customManagers, base.customManagers);
 });
 
 test('Wrangler cohorts preserve the base exemption and the narrower Astro grouping', async () => {

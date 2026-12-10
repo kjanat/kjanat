@@ -91,6 +91,12 @@ whatever Node release happens to be newest.
 | `gomod-workspaces`                                                                      | Keeps Go module updates together and tidies affected modules.                                                                                |
 | `release-assets`                                                                        | Keeps automatic merge off for GitHub release-attachment updates. Load it after an automerge preset.                                          |
 
+A fork that Renovate finds through autodiscovery is skipped unless
+`forkProcessing` is `enabled`. Renovate reads that setting from the raw root
+configuration before it resolves any presets, so extending `forks` alone does
+not help. Set `"forkProcessing": "enabled"` directly in the fork's root
+configuration, or enable `forkProcessing` in the global bot configuration.
+
 Wrangler's ordinary PRs open in the **07:00–10:00 Europe/Amsterdam** window,
 with no Renovate release cooldown. Existing PRs can refresh outside that
 window. This is a creation window, not a guaranteed daily PR count. The
