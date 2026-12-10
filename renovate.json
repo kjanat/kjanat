@@ -1,7 +1,6 @@
 {
 	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
 	"extends": [
-		"local>kjanat/kjanat//configs/renovate/base",
-		"local>kjanat/kjanat//configs/renovate/dprint-plugins"
+		"local>kjanat/kjanat//configs/renovate/nice"
 	]
 }

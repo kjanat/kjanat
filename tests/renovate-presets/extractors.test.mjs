@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -226,6 +226,25 @@ it('reads Bun catalog versions and npm aliases without touching regular dependen
 		await rewrite(manager, content, 'package.json', jsonata, 0, { newValue: '^1.1.0' }),
 		content.replace('npm:@example/pretty@^1.0.0', 'npm:@example/pretty@^1.1.0'),
 	);
+});
+
+it('extracts a catalog version once alongside the native Bun manager', async () => {
+	const [manager] = await config('bun-catalogs');
+	const bun = await load('modules/manager/bun/index.js');
+	const content = JSON.stringify({
+		packageManager: 'bun@1.3.0',
+		catalog: { tool: '^1.0.0' },
+		devDependencies: { tool: 'catalog:' },
+	});
+	await writeFile(join(localDir, 'package.json'), content);
+	await writeFile(join(localDir, 'bun.lock'), '{}');
+	const native = await bun.extractAllPackageFiles({}, ['package.json', 'bun.lock']);
+	assert.equal(native.length, 1);
+	const custom = await jsonata.extractPackageFile(content, 'package.json', manager);
+	const versions = [...native[0].deps, ...custom.deps].filter(
+		(dep) => dep.depName === 'tool' && dep.currentValue === '^1.0.0',
+	);
+	assert.deepEqual(versions.map((dep) => dep.depType), ['bun.catalog']);
 });
 
 it('routes equally named and versioned dependencies to their exact Bun catalog', async () => {

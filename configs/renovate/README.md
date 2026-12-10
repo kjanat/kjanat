@@ -14,11 +14,25 @@ For a new repository, start with the recommended bundle:
 }
 ```
 
-`nice` combines `base`, `weekly`, `cooldown`, `weekly-devdeps`, and `security`.
-Routine updates get a Monday window, a 24-hour release cooldown, and a single
-dev-dependency batch. Security fixes get separate PRs without waiting for that
-window. There is no automerge, pinning policy, or ecosystem extractor in the
-bundle. Add those only where needed.
+This repository uses `nice` itself. It discovers anchored GitHub Actions, annotated
+mise tools, dprint plugins and Bun catalogs. It inherits
+`github>kjanat/beepboop:actions` and applies the same rolling-`v1` policy to
+anchored Beepboop actions. Existing refs stay as written.
+
+Routine updates get a Monday window and a 24-hour cooldown. The weekly non-breaking
+npm/Bun dev dependency batch can automerge after required checks pass. Majors need
+dashboard approval. Security fixes get separate, immediate PRs. Lockfile maintenance
+runs on Monday mornings and release attachments require review.
+
+Go, Node, Bun, pnpm and Python toolchains have their own groups. Numeric mise pins
+retain their precision. TypeScript, Vite docs, WASM and Workers tooling use their
+compatibility groups ahead of the general dev batch. Wrangler has a daily window.
+
+Add `effect-tsgo` where the patcher owns TypeScript and Oxlint, `astro-cloudflare`
+where Wrangler should move with Astro, and `gomod-workspaces` where all modules
+should be tidied. The broader `automerge` preset also covers production dependencies.
+The Actions Node runtime policy is for action authors. Autodiscovered forks need
+the root setting described below.
 
 If a repository already has a cadence or you only want selected features,
 start with the base and add its opt-ins directly:
@@ -57,7 +71,10 @@ with `matchManagers: ["mise"]`, the file and the exact native dependency
 name; disable only that one native entry. A shared preset cannot infer that
 a TOML comment on one line supersedes a dependency extracted by another
 manager. Likewise, remove overlapping local extractors when adopting a
-preset and verify both enabled managers when upgrading Renovate.
+preset and verify both enabled managers when upgrading Renovate. If your build
+already extracts Bun catalogs natively, add
+`github>kjanat/kjanat//configs/renovate/bun-catalogs` to `ignorePresets` when
+using the GitHub-hosted bundle from its default branch.
 
 The anchor matcher handles single-line declarations and skips commented-out
 examples. It is not a YAML parser: don't use a bare YAML-looking `uses: &…`
@@ -65,11 +82,9 @@ line inside a workflow's block-scalar example, which the matcher cannot
 distinguish from a declaration. A SHA without a version or branch hint is
 left alone.
 
-Anchored declarations belong to `custom.regex`, not `github-actions`.
-A consumer rule restricted to the native manager (including the existing
-Beepboop preset's floating-tag rule) will not cover an anchored use. If a
-repository anchors a reference with a special pin policy, mirror that rule
-for `custom.regex`, scoped to the dependency and the workflow/action files.
+The anchor extractor uses `custom.regex`. The `nice` bundle covers both managers
+for Beepboop actions. When composing `actions-anchors` on its own, apply any
+action-specific pin rules to the anchor extractor as well.
 
 The existing [Actions Node runtime policy](../renovate-action-node.md)
 remains an independent preset. It consumes the runner-selected major, not
@@ -101,7 +116,7 @@ With `base`, ordinary Wrangler PRs open between **07:00 and 10:00
 Europe/Amsterdam** and can refresh outside that window. The base clears
 Wrangler's release age. Extending just `cooldown` and `wrangler` keeps the
 24-hour wait. The window controls when branches open, so the daily count can vary.
-The optional `wrangler` preset groups non-breaking minor and patch updates of
+The `wrangler` preset included in `nice` groups non-breaking minor and patch updates of
 Wrangler and its Workers peers in that daily window. Other peer updates follow
 the repository schedule. For example, with `nice`, a major `workerd` update
 uses the Monday window.

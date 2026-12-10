@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
@@ -7,6 +7,8 @@ import { pathToFileURL } from 'node:url';
 const root = process.env.RENOVATE_PACKAGE_ROOT;
 assert.ok(root, 'Set RENOVATE_PACKAGE_ROOT to the installed Renovate package directory');
 const fromRenovate = (path) => import(pathToFileURL(join(root, 'dist', path)).href);
+const { init: initLogger } = await fromRenovate('logger/index.js');
+await initLogger();
 const { mergeChildConfig } = await fromRenovate('config/utils.js');
 const { applyPackageRules } = await fromRenovate('util/package-rules/index.js');
 const { resolveConfigPresets } = await fromRenovate('config/presets/index.js');
@@ -18,25 +20,43 @@ async function combine(...names) {
 	return (await Promise.all(names.map(preset))).reduce(mergeChildConfig, {});
 }
 
-// Inlines relative `./name` extends from this repository, so Renovate can then
-// resolve the inherited internal presets (such as `config:recommended`) offline.
-async function inlineLocalPresets(config) {
-	const { extends: entries = [], ...rest } = config;
-	let resolved = {};
-	for (const entry of entries) {
-		const local = /^\.\/([\w-]+)$/.exec(entry);
-		resolved = mergeChildConfig(
-			resolved,
-			local ? await inlineLocalPresets(await preset(local[1])) : { extends: [entry] },
-		);
-	}
-	return mergeChildConfig(resolved, rest);
+// Seed only the hosted files so Renovate can resolve the full preset graph offline.
+const { init, set } = await fromRenovate('util/cache/memory/index.js');
+const { buildCacheKey } = await fromRenovate('util/cache/package/key.js');
+init();
+const prefix = 'github>kjanat/kjanat//configs/renovate/';
+const directory = new URL('../../configs/renovate/', import.meta.url);
+for (const file of await readdir(directory)) {
+	if (!file.endsWith('.json')) continue;
+	const name = file.slice(0, -5);
+	const config = await preset(name);
+	set(buildCacheKey('preset', prefix + name + '#test-ref'), config);
+	set(buildCacheKey('preset', 'local>kjanat/kjanat//configs/renovate/' + name), config);
 }
-
-async function resolveEffective(...names) {
-	const { config } = await resolveConfigPresets(await inlineLocalPresets(await combine(...names)));
-	return config;
-}
+const hostedNice = prefix + 'nice#test-ref';
+const beepboop = 'github>kjanat/beepboop:actions';
+// Beepboop actions.json, Git blob 09b3ff65640476c677f790131d235ab4671df888.
+set(buildCacheKey('preset', beepboop), {
+	packageRules: [{
+		matchManagers: ['github-actions'],
+		matchDepTypes: ['action'],
+		matchPackageNames: ['kjanat/beepboop'],
+		pinDigests: false,
+		enabled: false,
+	}],
+});
+const { config: nice, visitedPresets } = await resolveConfigPresets({ extends: [hostedNice] });
+const lookup = (config, packageName, overrides = {}) =>
+	applyPackageRules({
+		...config,
+		manager: 'npm',
+		datasource: 'npm',
+		depType: 'devDependencies',
+		depName: packageName,
+		packageName,
+		updateType: 'patch',
+		...overrides,
+	});
 
 test('extractors compose with the base without adding schedule or automerge policies', async () => {
 	const config = await combine('base', 'actions-anchors', 'mise-annotations', 'dprint-plugins', 'bun-catalogs');
@@ -111,58 +131,78 @@ test('Effect ownership follows the target package of a Bun catalog alias', async
 	}
 });
 
-test('nice keeps all hosted components on the same ref', async () => {
-	const { parsePreset } = await fromRenovate('config/presets/parse.js');
-	const { canonicalizeRelativePresets } = await fromRenovate('config/presets/relative.js');
-	const prefix = 'github>kjanat/kjanat//configs/renovate/';
-	const nice = await preset('nice');
-	canonicalizeRelativePresets(nice, parsePreset(prefix + 'nice#example-ref'));
-	const components = ['base', 'weekly', 'cooldown', 'weekly-devdeps', 'security'];
-	assert.deepEqual(
-		nice.extends,
-		components.map((name) => prefix + name + '#example-ref'),
-	);
-	const config = await combine(...components);
-	assert.deepEqual(config.schedule, ['* * * * 1']);
-	assert.equal(config.minimumReleaseAge, '24 hours');
-	assert.equal(config.vulnerabilityAlerts.minimumReleaseAge, null);
-	assert.equal(config.vulnerabilityAlerts.automerge, false);
-	assert.ok(config.addLabels.includes('dependencies'));
-	assert.equal(config.automerge, undefined);
-	// `base` extends `config:recommended`, which brings its own custom managers
-	// (tsconfig replacements and the PHP runtime extractor). `nice` must not add
-	// the optional catalogue or other extractors on top of those.
-	const base = await resolveEffective('base');
-	const effective = await resolveEffective(...components);
-	assert.ok(base.customManagers.length > 0);
-	assert.deepEqual(effective.customManagers, base.customManagers);
+test('nice resolves relative components at the consumer ref and Beepboop at its own ref', async () => {
+	assert.ok(visitedPresets.merged.includes(beepboop));
+	for (const entry of (await preset('nice')).extends.filter((name) => name.startsWith('./'))) {
+		assert.ok(visitedPresets.merged.includes(prefix + entry.slice(2) + '#test-ref'), entry);
+	}
+	const consumer = JSON.parse(await readFile(new URL('../../renovate.json', import.meta.url), 'utf8'));
+	const { config } = await resolveConfigPresets(consumer);
+	assert.deepEqual(config.customManagers, nice.customManagers);
+	assert.deepEqual(config.packageRules, nice.packageRules);
+	for (const name of ['actions-anchors', 'mise-annotations', 'dprint-plugins', 'bun-catalogs', 'toolchain-go']) {
+		for (const manager of (await preset(name)).customManagers) {
+			assert.equal(nice.customManagers.filter((item) => item.matchStrings[0] === manager.matchStrings[0]).length, 1);
+		}
+	}
 });
 
-test('Wrangler cohorts preserve the base exemption and the narrower Astro grouping', async () => {
-	const nice = await preset('nice');
-	const config = await combine(...nice.extends.map((name) => name.slice(2)), 'wrangler', 'astro-cloudflare');
-	const lookup = (depName, manager = 'bun') =>
-		applyPackageRules({
-			...config,
-			manager,
-			datasource: 'npm',
-			depType: 'devDependencies',
-			depName,
-			packageName: depName,
-			updateType: 'patch',
-		});
-	const wrangler = await lookup('wrangler');
-	assert.equal(wrangler.groupSlug, 'astro-cloudflare');
+test('nice honors rolling Beepboop actions with native and anchored declarations', async () => {
+	for (const manager of ['github-actions', 'regex']) {
+		const action = { manager, datasource: 'github-tags', depType: 'action', currentValue: 'v1', pinDigests: true };
+		const rolling = await lookup(nice, 'kjanat/beepboop', action);
+		assert.equal(rolling.enabled, false);
+		assert.equal(rolling.pinDigests, false);
+		assert.notEqual((await lookup(nice, 'actions/checkout', action)).enabled, false);
+		assert.notEqual((await lookup(nice, 'kjanat/beepboop', { ...action, depType: 'workflow' })).enabled, false);
+	}
+});
+
+test('nice automerges the routine dev batch and keeps specialized and urgent updates separate', async () => {
+	const dev = await lookup(nice, 'eslint-plugin-react');
+	assert.equal(dev.groupSlug, 'weekly-dev-dependencies');
+	assert.equal(dev.automerge, true);
+	assert.equal(dev.ignoreTests, false);
+	assert.deepEqual(dev.schedule, ['* * * * 1']);
+	assert.equal(dev.minimumReleaseAge, '24 hours');
+	for (const extras of [
+		{ depType: 'dependencies' },
+		{ isBreaking: true },
+		{ updateType: 'major' },
+		{ datasource: 'github-release-attachments' },
+	]) {
+		assert.notEqual((await lookup(nice, 'eslint-plugin-react', extras)).automerge, true);
+	}
+	assert.equal((await lookup(nice, 'eslint-plugin-react', { updateType: 'major' })).dependencyDashboardApproval, true);
+	assert.equal(nice.lockFileMaintenance.enabled, true);
+	assert.equal(nice.lockFileMaintenance.automerge, false);
+	for (const [name, group] of [
+		['typescript', 'typescript-tooling'],
+		['vitepress', 'vite-docs'],
+		['workerd', 'cloudflare-workers'],
+	]) {
+		const tool = await lookup(nice, name);
+		assert.equal(tool.groupSlug, group);
+		assert.notEqual(tool.enabled, false);
+		assert.notEqual(tool.automerge, true);
+		const urgent = await lookup(nice, name, { ...nice.vulnerabilityAlerts, isVulnerabilityAlert: true });
+		assert.equal(urgent.groupName, null);
+		assert.equal(urgent.automerge, false);
+		assert.deepEqual(urgent.schedule, []);
+	}
+});
+
+test('nice groups Wrangler with Workers by default and permits the Astro override', async () => {
+	const wrangler = await lookup(nice, 'wrangler');
+	assert.equal(wrangler.groupSlug, 'cloudflare-workers');
 	assert.equal(wrangler.minimumReleaseAge, null);
 	assert.ok(wrangler.addLabels.includes('dependencies: toolchain'));
-	const mise = await lookup('wrangler', 'mise');
-	assert.equal(mise.groupSlug, 'cloudflare-workers');
-	assert.equal(mise.minimumReleaseAge, null);
-	const peer = await lookup('workerd', 'custom.jsonata');
-	assert.equal(peer.groupSlug, 'cloudflare-workers');
+	assert.deepEqual(wrangler.schedule, ['* 7-9 * * *']);
+	const peer = await lookup(nice, 'workerd', { manager: 'jsonata', depType: 'bun.catalog' });
+	assert.equal(peer.groupSlug, wrangler.groupSlug);
 	assert.deepEqual(peer.schedule, wrangler.schedule);
 	assert.equal(peer.minimumReleaseAge, '24 hours');
-	const unrelated = await lookup('eslint-plugin-react');
-	assert.deepEqual(unrelated.schedule, ['* * * * 1']);
-	assert.equal(unrelated.groupSlug, 'weekly-dev-dependencies');
+	const { config } = await resolveConfigPresets({ extends: [hostedNice, prefix + 'astro-cloudflare#test-ref'] });
+	assert.equal((await lookup(config, 'wrangler')).groupSlug, 'astro-cloudflare');
+	assert.equal((await lookup(config, 'wrangler', { manager: 'mise' })).groupSlug, 'cloudflare-workers');
 });

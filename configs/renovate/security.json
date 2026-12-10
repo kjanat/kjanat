@@ -14,5 +14,16 @@
 		"vulnerabilityFixStrategy": "highest",
 		"prCreation": "immediate",
 		"prConcurrentLimit": 0
-	}
+	},
+	"packageRules": [
+		{
+			"description": "Keep urgent fixes separate from ordinary dependency groups.",
+			"matchJsonata": [
+				"isVulnerabilityAlert = true"
+			],
+			"groupName": null,
+			"groupSlug": null,
+			"automerge": false
+		}
+	]
 }

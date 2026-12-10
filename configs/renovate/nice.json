@@ -1,10 +1,71 @@
 {
-	"description": "Common dependency policy: weekly dev updates, a release cooldown and fast security PRs.",
+	"description": "Shared defaults for dependency discovery, toolchains, update groups and PR maintenance across kjanat repositories.",
 	"extends": [
 		"./base",
+		"github>kjanat/beepboop:actions",
+		"./actions-anchors",
+		"./mise-annotations",
+		"./mise-precision",
+		"./dprint-plugins",
+		"./bun-catalogs",
 		"./weekly",
 		"./cooldown",
 		"./weekly-devdeps",
+		"./toolchain-go",
+		"./toolchain-node",
+		"./toolchain-bun",
+		"./toolchain-pnpm",
+		"./toolchain-python",
+		"./typescript-tooling",
+		"./vite-docs",
+		"./wasm-tooling",
+		"./wrangler",
+		"./major-approval",
+		"./lock-maintenance",
+		"./release-assets",
 		"./security"
+	],
+	"packageRules": [
+		{
+			"description": "Keep anchored Beepboop actions on the same rolling tag as native uses declarations.",
+			"matchManagers": [
+				"custom.regex"
+			],
+			"matchDatasources": [
+				"github-tags",
+				"github-digest"
+			],
+			"matchDepTypes": [
+				"action"
+			],
+			"matchPackageNames": [
+				"kjanat/beepboop"
+			],
+			"enabled": false,
+			"pinDigests": false
+		},
+		{
+			"description": "Automerge the weekly dev dependency batch after required checks pass.",
+			"matchManagers": [
+				"npm",
+				"bun"
+			],
+			"matchDepTypes": [
+				"devDependencies"
+			],
+			"matchUpdateTypes": [
+				"minor",
+				"patch"
+			],
+			"matchJsonata": [
+				"groupSlug = \"weekly-dev-dependencies\" and $not(isBreaking = true) and $not(isVulnerabilityAlert = true)"
+			],
+			"automerge": true,
+			"automergeType": "pr",
+			"ignoreTests": false,
+			"matchDatasources": [
+				"npm"
+			]
+		}
 	]
 }
