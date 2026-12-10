@@ -1,0 +1,10 @@
+{
+	"description": "Common dependency policy: weekly dev updates, a release cooldown and fast security PRs.",
+	"extends": [
+		"./base",
+		"./weekly",
+		"./cooldown",
+		"./weekly-devdeps",
+		"./security"
+	]
+}

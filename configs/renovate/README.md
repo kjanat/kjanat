@@ -6,7 +6,22 @@ so these don't need a package or a separate release. The paths below resolve
 after these files land on the default branch. For a test repo, append
 `#<branch>` or `#<tag>` to an extends entry if you need a different ref.
 
-Start with the base, then add only the features the repo needs:
+For a new repository, start with the recommended bundle:
+
+```json
+{
+  "extends": ["github>kjanat/kjanat//configs/renovate/nice"]
+}
+```
+
+`nice` combines `base`, `weekly`, `cooldown`, `weekly-devdeps`, and `security`.
+Routine updates get a Monday window, a 24-hour release cooldown, and a single
+dev-dependency batch. Security fixes get separate PRs without waiting for that
+window. There is no automerge, pinning policy, or ecosystem extractor in the
+bundle. Add those only where needed.
+
+If a repository already has a cadence or you only want selected features,
+start with the base and add its opt-ins directly:
 
 ```json
 {

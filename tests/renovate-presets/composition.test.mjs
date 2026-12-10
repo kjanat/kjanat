@@ -74,3 +74,24 @@ test('Effect ownership overrides the dev batch without affecting unrelated tools
 	}
 	assert.notEqual((await lookup('@effect/tsgo')).enabled, false);
 });
+
+test('nice keeps all hosted components on the same ref', async () => {
+	const { parsePreset } = await fromRenovate('config/presets/parse.js');
+	const { canonicalizeRelativePresets } = await fromRenovate('config/presets/relative.js');
+	const prefix = 'github>kjanat/kjanat//configs/renovate/';
+	const nice = await preset('nice');
+	canonicalizeRelativePresets(nice, parsePreset(prefix + 'nice#example-ref'));
+	const components = ['base', 'weekly', 'cooldown', 'weekly-devdeps', 'security'];
+	assert.deepEqual(
+		nice.extends,
+		components.map((name) => prefix + name + '#example-ref'),
+	);
+	const config = await combine(...components);
+	assert.deepEqual(config.schedule, ['* * * * 1']);
+	assert.equal(config.minimumReleaseAge, '24 hours');
+	assert.equal(config.vulnerabilityAlerts.minimumReleaseAge, null);
+	assert.equal(config.vulnerabilityAlerts.automerge, false);
+	assert.ok(config.addLabels.includes('dependencies'));
+	assert.equal(config.automerge, undefined);
+	assert.equal(config.customManagers, undefined);
+});
