@@ -5,6 +5,8 @@ on:
   pull_request:
     paths: &paths
       - configs/renovate-action-node.*
+      - configs/renovate/**
+      - tests/renovate-presets/**
       - scripts/renovate-action-node.mjs
       - scripts/runner-node-source.mjs
       - tests/renovate-action-node/**
@@ -41,6 +43,12 @@ jobs:
         run: node --test tests/renovate-action-node/*.test.mjs
       - name: validate the shared preset
         run: node "${RUNNER_TEMP}/action-node-tests/node_modules/renovate/dist/config-validator.js" --strict --no-global configs/renovate-action-node.json
+      - name: test composable Renovate presets
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        env: { RENOVATE_PACKAGE_ROOT: "${{ runner.temp }}/action-node-tests/node_modules/renovate" }
+        run: |
+          node --test tests/renovate-presets/*.test.mjs
+          node "${RENOVATE_PACKAGE_ROOT}/dist/config-validator.js" --strict --no-global configs/renovate/*.json
       - name: propose a runner-major update
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         uses: kjanat/beepboop/actions/pull-request@v1

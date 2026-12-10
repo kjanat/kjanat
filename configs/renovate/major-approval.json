@@ -1,0 +1,18 @@
+{
+	"description": "Require Dependency Dashboard approval for ordinary major upgrades.",
+	"dependencyDashboard": {
+		"enabled": true
+	},
+	"packageRules": [
+		{
+			"matchUpdateTypes": [
+				"major"
+			],
+			"matchJsonata": [
+				"$not(isVulnerabilityAlert = true)"
+			],
+			"dependencyDashboardApproval": true,
+			"automerge": false
+		}
+	]
+}

@@ -1,0 +1,17 @@
+{
+	"customManagers": [
+		{
+			"customType": "jsonata",
+			"description": "Extract top-level Bun catalog entries, including npm aliases",
+			"fileFormat": "json",
+			"managerFilePatterns": [
+				"/^package\\.json$/"
+			],
+			"matchStrings": [
+				"$each(catalog, function($value, $name) { $type($value) = \"string\" ? ($alias := $match($value, /^npm:(.+)@([^@]+)$/); { \"depName\": $name, \"packageName\": $exists($alias) ? $alias.groups[0] : $name, \"currentValue\": $exists($alias) ? $alias.groups[1] : $value }) })"
+			],
+			"datasourceTemplate": "npm",
+			"depTypeTemplate": "bun.catalog"
+		}
+	]
+}

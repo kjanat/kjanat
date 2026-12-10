@@ -1,0 +1,58 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"description": "Batch routine Bun toolchain and packageManager updates without changing the supported engines range.",
+	"packageRules": [
+		{
+			"matchManagers": [
+				"mise",
+				"asdf",
+				"dockerfile"
+			],
+			"matchPackageNames": [
+				"bun",
+				"oven-sh/bun",
+				"oven/bun",
+				"docker.io/oven/bun"
+			],
+			"matchUpdateTypes": [
+				"minor",
+				"patch"
+			],
+			"groupName": "Bun toolchain",
+			"groupSlug": "bun-toolchain"
+		},
+		{
+			"matchManagers": [
+				"npm",
+				"bun"
+			],
+			"matchDepTypes": [
+				"packageManager",
+				"devEngines.packageManager",
+				"volta"
+			],
+			"matchPackageNames": [
+				"bun"
+			],
+			"matchUpdateTypes": [
+				"minor",
+				"patch"
+			],
+			"groupName": "Bun toolchain",
+			"groupSlug": "bun-toolchain"
+		},
+		{
+			"matchManagers": [
+				"npm",
+				"bun"
+			],
+			"matchDepTypes": [
+				"engines"
+			],
+			"matchPackageNames": [
+				"bun"
+			],
+			"enabled": false
+		}
+	]
+}

@@ -1,0 +1,5 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"description": "Enable Renovate processing for a repository that is a fork.",
+	"forkProcessing": "enabled"
+}

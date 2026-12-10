@@ -1,0 +1,30 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"description": "Batch routine updates to Vite documentation tooling that need compatibility testing together.",
+	"packageRules": [
+		{
+			"matchManagers": [
+				"npm",
+				"bun",
+				"custom.jsonata"
+			],
+			"matchDatasources": [
+				"npm"
+			],
+			"matchPackageNames": [
+				"vite",
+				"vitepress",
+				"shiki",
+				"twoslash",
+				"/^@shikijs\\//",
+				"/^@twoslash\\//"
+			],
+			"matchUpdateTypes": [
+				"minor",
+				"patch"
+			],
+			"groupName": "Vite documentation tooling",
+			"groupSlug": "vite-docs"
+		}
+	]
+}

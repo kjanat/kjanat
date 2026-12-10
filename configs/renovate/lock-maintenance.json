@@ -1,0 +1,11 @@
+{
+	"description": "Refresh lockfiles on Monday mornings without automerging the maintenance PRs.",
+	"timezone": "Europe/Amsterdam",
+	"lockFileMaintenance": {
+		"enabled": true,
+		"schedule": [
+			"* 0-5 * * 1"
+		],
+		"automerge": false
+	}
+}

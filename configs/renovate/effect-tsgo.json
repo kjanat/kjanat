@@ -1,0 +1,31 @@
+{
+	"description": "Let Effect tsgo own the versions of the TypeScript and Oxlint packages it patches.",
+	"packageRules": [
+		{
+			"matchManagers": [
+				"bun",
+				"npm"
+			],
+			"matchPackageNames": [
+				"typescript",
+				"oxlint",
+				"oxlint-tsgolint"
+			],
+			"enabled": false,
+			"matchJsonata": [
+				"$not(isVulnerabilityAlert = true)"
+			]
+		},
+		{
+			"matchPackageNames": [
+				"@effect/tsgo"
+			],
+			"minimumReleaseAge": "7 days",
+			"internalChecksFilter": "strict",
+			"allowedVersions": "!/-dev\\./",
+			"matchJsonata": [
+				"$not(isVulnerabilityAlert = true)"
+			]
+		}
+	]
+}

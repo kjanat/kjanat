@@ -1,0 +1,18 @@
+{
+	"description": "Open separate urgent security PRs without the normal cadence or cooldown, and leave the merge to maintainers.",
+	"osvVulnerabilityAlerts": true,
+	"vulnerabilityAlerts": {
+		"enabled": true,
+		"addLabels": [
+			"security"
+		],
+		"automerge": false,
+		"groupName": null,
+		"schedule": [],
+		"dependencyDashboardApproval": false,
+		"minimumReleaseAge": null,
+		"vulnerabilityFixStrategy": "highest",
+		"prCreation": "immediate",
+		"prConcurrentLimit": 0
+	}
+}

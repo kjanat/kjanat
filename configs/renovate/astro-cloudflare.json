@@ -1,0 +1,28 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"description": "Batch routine updates to Astro and Cloudflare tooling that need compatibility testing together.",
+	"packageRules": [
+		{
+			"matchManagers": [
+				"npm",
+				"bun",
+				"custom.jsonata"
+			],
+			"matchDatasources": [
+				"npm"
+			],
+			"matchPackageNames": [
+				"astro",
+				"@astrojs/cloudflare",
+				"@cloudflare/vite-plugin",
+				"wrangler"
+			],
+			"matchUpdateTypes": [
+				"minor",
+				"patch"
+			],
+			"groupName": "Astro and Cloudflare tooling",
+			"groupSlug": "astro-cloudflare"
+		}
+	]
+}

@@ -1,0 +1,197 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { after, before, describe, it } from 'node:test';
+import { pathToFileURL } from 'node:url';
+
+const renovateRoot = process.env.RENOVATE_PACKAGE_ROOT;
+assert.ok(renovateRoot, 'Set RENOVATE_PACKAGE_ROOT to the installed Renovate package directory');
+const load = (path) => import(pathToFileURL(join(renovateRoot, 'dist', path)).href);
+
+const { init } = await load('logger/index.js');
+await init();
+const { GlobalConfig } = await load('config/global.js');
+const regex = await load('modules/manager/custom/regex/index.js');
+const jsonata = await load('modules/manager/custom/jsonata/index.js');
+const githubActions = await load('modules/manager/github-actions/index.js');
+const mise = await load('modules/manager/mise/index.js');
+const { doAutoReplace } = await load('workers/repository/update/branch/auto-replace.js');
+
+const config = async (slug) =>
+	JSON.parse(await readFile(new URL(`../../configs/renovate/${slug}.json`, import.meta.url), 'utf8')).customManagers;
+const deps = (result) => result?.deps ?? [];
+const workflowPath = '.github/workflows/test.yml';
+
+let localDir;
+before(async () => {
+	localDir = await mkdtemp(join(tmpdir(), 'renovate-presets-'));
+	await mkdir(join(localDir, dirname(workflowPath)), { recursive: true });
+	GlobalConfig.set({ localDir });
+});
+after(async () => {
+	GlobalConfig.reset();
+	await rm(localDir, { recursive: true, force: true });
+});
+
+const sha = 'a'.repeat(40);
+const newSha = 'b'.repeat(40);
+const workflow = [
+	'jobs:',
+	'  test:',
+	'    runs-on: ubuntu-latest',
+	'    steps:',
+	'      - uses: &v7 actions/checkout@v7 # preserved note',
+	'      - uses: *v7',
+	'      - uses: actions/setup-node@v6',
+	'      - uses: &subpath "owner/tools/nested/action@main"',
+	`      - uses: &pinned 'owner/test@${sha}' # v1.2.3 pinned comment`,
+	`      - uses: &untracked owner/repo@${sha}`,
+	'      - uses: &local ./local/action',
+	'      # - uses: &example owner/repo@v1',
+	'  downstream:',
+	'    uses: &workflow owner/ci/.github/workflows/common.yml@v1',
+	'',
+].join('\n');
+
+async function rewrite(manager, content, packageFile, extractor, dependencyIndex, update) {
+	const extracted = await extractor.extractPackageFile(content, packageFile, manager);
+	const original = extracted.deps[dependencyIndex];
+	return doAutoReplace(
+		{
+			...extracted,
+			...original,
+			manager: manager.customType,
+			packageFile,
+			depIndex: dependencyIndex,
+			autoReplaceGlobalMatch: false,
+			...update,
+		},
+		content,
+		false,
+	);
+}
+
+describe('Actions YAML anchors', () => {
+	it('disjointly extracts anchor declarations and ordinary native dependencies', async () => {
+		const [manager] = await config('actions-anchors');
+		const custom = deps(regex.extractPackageFile(workflow, workflowPath, manager));
+		assert.deepEqual(
+			custom
+				.map(({ depName, currentValue, datasource, depType }) => [depName, currentValue, datasource, depType])
+				.sort(),
+			[
+				['actions/checkout', 'v7', 'github-tags', 'action'],
+				['owner/ci', 'v1', 'github-tags', 'workflow'],
+				['owner/test', 'v1.2.3', 'github-tags', 'action'],
+				['owner/tools', 'main', 'github-digest', 'action'],
+			],
+		);
+		assert.equal(custom.find((item) => item.depName === 'owner/test').currentDigest, sha);
+		const builtin = deps(await githubActions.extractPackageFile(workflow, workflowPath));
+		assert.ok(builtin.some((item) => item.depName === 'actions/setup-node'));
+		assert.ok(custom.every((item) => !builtin.some((other) => item.depName === other.depName)));
+	});
+
+	it('updates a tag without changing an anchor with the same spelling', async () => {
+		const [manager] = await config('actions-anchors');
+		assert.equal(
+			await rewrite(manager, workflow, workflowPath, regex, 0, { newValue: 'v8' }),
+			workflow.replace('actions/checkout@v7', 'actions/checkout@v8'),
+		);
+	});
+
+	it('updates a SHA pin and its version hint without changing quotes or comments', async () => {
+		const [manager] = await config('actions-anchors');
+		assert.equal(
+			await rewrite(manager, workflow, workflowPath, regex, 2, { newValue: 'v1.2.4', newDigest: newSha }),
+			workflow.replace(`@${sha}' # v1.2.3`, `@${newSha}' # v1.2.4`),
+		);
+	});
+
+	it('pins a branch digest while retaining the quoted scalar and the action subpath', async () => {
+		const [manager] = await config('actions-anchors');
+		assert.equal(
+			await rewrite(manager, workflow, workflowPath, regex, 1, { newValue: 'main', newDigest: newSha }),
+			workflow.replace('nested/action@main"', `nested/action@${newSha}" # main`),
+		);
+	});
+});
+
+it('tracks npm and WASM dprint plugins but never updates existing checksum suffixes', async () => {
+	const managers = await config('dprint-plugins');
+	const content = JSON.stringify({
+		plugins: [
+			'npm:@dprint/biome@0.16.1',
+			'npm:unscoped@1.2.3',
+			'npm:@dprint/json@0.28.3@' + sha,
+			'https://plugins.dprint.dev/kjanat/svg-v0.4.1.wasm',
+			'https://plugins.dprint.dev/kjanat/tombi-0.2.1.wasm@' + sha,
+		],
+	});
+	const found = managers.flatMap((manager) => deps(regex.extractPackageFile(content, 'dprint.json', manager)));
+	assert.deepEqual(
+		found.map(({ depName, currentValue }) => [depName, currentValue]),
+		[
+			['@dprint/biome', '0.16.1'],
+			['unscoped', '1.2.3'],
+			['kjanat/dprint-plugin-svg', '0.4.1'],
+		],
+	);
+});
+
+it('tracks annotated mise aliases without changing native detections', async () => {
+	const [manager] = await config('mise-annotations');
+	const content = [
+		'[tools]',
+		'node = "26"',
+		'custom-kprint = "0.65.0" # renovate: datasource=github-tags depName=kjanat/kprint',
+		'"custom-binaryen" = { version = "134.a", strip_components = 1 } # renovate: datasource=github-releases depName=WebAssembly/binaryen',
+		'[tools.custom-kfmt]',
+		'version = "0.65.0" # renovate: datasource=npm depName=@kjanat/fmt',
+		'[tool_alias]',
+		'custom-kprint = "github:kjanat/kprint"',
+		'custom-binaryen = "github:WebAssembly/binaryen"',
+		'custom-kfmt = "npm:@kjanat/fmt"',
+		'',
+	].join('\n');
+	const custom = deps(regex.extractPackageFile(content, 'mise.toml', manager));
+	assert.deepEqual(
+		custom.map(({ depName, currentValue }) => [depName, currentValue]),
+		[
+			['kjanat/kprint', '0.65.0'],
+			['WebAssembly/binaryen', '134.a'],
+			['@kjanat/fmt', '0.65.0'],
+		],
+	);
+	assert.deepEqual(
+		deps(await mise.extractPackageFile(content, 'mise.toml', {}))
+			.filter((item) => !item.skipReason)
+			.map(({ depName }) => depName),
+		['node'],
+	);
+});
+
+it('reads Bun catalog versions and npm aliases without touching regular dependencies', async () => {
+	const [manager] = await config('bun-catalogs');
+	const content = JSON.stringify(
+		{
+			dependencies: { pretty: 'catalog:', lib: '^2.0.0' },
+			catalog: { pretty: 'npm:@example/pretty@^1.0.0', plain: '3.2.1' },
+		},
+		null,
+		'\t',
+	);
+	const found = deps(await jsonata.extractPackageFile(content, 'package.json', manager));
+	assert.deepEqual(
+		found.map(({ depName, packageName, currentValue }) => [depName, packageName, currentValue]),
+		[
+			['pretty', '@example/pretty', '^1.0.0'],
+			['plain', 'plain', '3.2.1'],
+		],
+	);
+	assert.equal(
+		await rewrite(manager, content, 'package.json', jsonata, 0, { newValue: '^1.1.0' }),
+		content.replace('npm:@example/pretty@^1.0.0', 'npm:@example/pretty@^1.1.0'),
+	);
+});

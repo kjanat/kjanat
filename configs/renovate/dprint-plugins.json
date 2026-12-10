@@ -1,0 +1,30 @@
+{
+	"customManagers": [
+		{
+			"customType": "regex",
+			"description": "Track unchecksummed dprint npm plugins (including scoped packages)",
+			"managerFilePatterns": [
+				"/^\\.?dprint\\.jsonc?$/",
+				"/^configs\\/dprint\\..+\\.jsonc?$/"
+			],
+			"matchStrings": [
+				"\"npm:(?<depName>(?:@[^/\"\\s]+\\/)?[^@/\"\\s]+)@(?<currentValue>[0-9][A-Za-z0-9.+_-]*)\""
+			],
+			"datasourceTemplate": "npm"
+		},
+		{
+			"customType": "regex",
+			"description": "Track unchecksummed dprint WASM plugins released by kjanat",
+			"managerFilePatterns": [
+				"/^\\.?dprint\\.jsonc?$/",
+				"/^configs\\/dprint\\..+\\.jsonc?$/"
+			],
+			"matchStrings": [
+				"\"https://plugins\\.dprint\\.dev/kjanat/(?<plugin>[a-z0-9-]+?)-v?(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.wasm\""
+			],
+			"depNameTemplate": "kjanat/dprint-plugin-{{{plugin}}}",
+			"datasourceTemplate": "github-releases",
+			"extractVersionTemplate": "^v?(?<version>.+)$"
+		}
+	]
+}

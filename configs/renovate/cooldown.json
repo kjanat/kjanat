@@ -1,0 +1,14 @@
+{
+	"description": "Wait 24 hours for published releases; do not propose an older candidate when a newer one in the same update bucket is pending.",
+	"minimumReleaseAge": "24 hours",
+	"internalChecksFilter": "strict",
+	"minimumReleaseAgeBehaviour": "timestamp-required",
+	"packageRules": [
+		{
+			"matchJsonata": [
+				"$not(isVulnerabilityAlert = true) and $count(pendingVersions) > 0"
+			],
+			"enabled": false
+		}
+	]
+}

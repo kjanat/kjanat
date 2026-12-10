@@ -1,0 +1,35 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"description": "Batch routine Go library updates and tidy all connected modules without changing the supported Go floor.",
+	"gomod": {
+		"postUpdateOptions": [
+			"gomodTidyAll"
+		]
+	},
+	"packageRules": [
+		{
+			"matchManagers": [
+				"gomod"
+			],
+			"matchDepTypes": [
+				"golang"
+			],
+			"enabled": false
+		},
+		{
+			"matchManagers": [
+				"gomod"
+			],
+			"matchDepTypes": [
+				"require",
+				"indirect"
+			],
+			"matchUpdateTypes": [
+				"minor",
+				"patch"
+			],
+			"groupName": "Go libraries",
+			"groupSlug": "go-libraries"
+		}
+	]
+}

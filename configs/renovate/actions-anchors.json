@@ -1,0 +1,20 @@
+{
+	"customManagers": [
+		{
+			"customType": "regex",
+			"description": "Track remote GitHub Actions refs at YAML anchor declarations",
+			"managerFilePatterns": [
+				"/^\\.github\\/(?:workflows\\/[^/]+\\.ya?ml|(?:actions\\/.*\\/)?action\\.ya?ml)$/",
+				"/^action\\.ya?ml$/"
+			],
+			"matchStrings": [
+				"(?:^|\\r?\\n)[ \\t]*(?:-[ \\t]+)?uses[ \\t]*:[ \\t]+&[\\w-]+[ \\t]+[\"']?(?<depName>[\\w.-]+\\/[\\w.-]+)(?<subpath>\\/[^@\\s\"']+)?@(?:(?<currentDigest>[a-fA-F0-9]{40})[\"']?[ \t]+#[ \t]+(?<pinRef>[A-Za-z0-9][\\w./+-]*)|(?<ref>[A-Za-z0-9][\\w./+-]*)[\"']?(?:[ \t]+#[ \t]+[A-Za-z0-9][\\w./+-]*)?)"
+			],
+			"currentValueTemplate": "{{#if currentDigest}}{{{pinRef}}}{{else}}{{{ref}}}{{/if}}",
+			"datasourceTemplate": "{{#if currentDigest}}{{#if (equals (replace \"^v?[0-9]\" \"\" pinRef) pinRef)}}github-digest{{else}}github-tags{{/if}}{{else}}{{#unless (equals (replace \"^[a-fA-F0-9]{40}$\" \"\" ref) \"\")}}{{#if (equals (replace \"^v?[0-9]\" \"\" ref) ref)}}github-digest{{else}}github-tags{{/if}}{{/unless}}{{/if}}",
+			"versioningTemplate": "{{#if currentDigest}}{{#if (equals (replace \"^v?[0-9]\" \"\" pinRef) pinRef)}}exact{{else}}github-actions{{/if}}{{else}}{{#if (equals (replace \"^v?[0-9]\" \"\" ref) ref)}}exact{{else}}github-actions{{/if}}{{/if}}",
+			"depTypeTemplate": "{{#if (containsString subpath \"/.github/workflows/\")}}workflow{{else}}action{{/if}}",
+			"autoReplaceStringTemplate": "{{{replace \"@.*$\" \"\" replaceString}}}@{{#if newDigest}}{{{newDigest}}}{{else}}{{#if currentDigest}}{{{currentDigest}}}{{else}}{{#if newValue}}{{{newValue}}}{{else}}{{{currentValue}}}{{/if}}{{/if}}{{/if}}{{{replace \"^[^@]*@[A-Za-z0-9_./+-]+([\\\"']?)(.*)$\" \"$1\" replaceString}}}{{#if currentDigest}} # {{#if newValue}}{{{newValue}}}{{else}}{{{currentValue}}}{{/if}}{{else}}{{#if newDigest}} # {{#if newValue}}{{{newValue}}}{{else}}{{{currentValue}}}{{/if}}{{/if}}{{{replace \"^[^@]*@[A-Za-z0-9_./+-]+([\\\"']?)(.*)$\" \"$2\" replaceString}}}{{/if}}"
+		}
+	]
+}
