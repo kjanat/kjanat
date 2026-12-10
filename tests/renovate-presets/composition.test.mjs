@@ -37,13 +37,15 @@ const hostedNice = prefix + 'nice#test-ref';
 const beepboop = 'github>kjanat/beepboop:actions';
 // Beepboop actions.json, Git blob 09b3ff65640476c677f790131d235ab4671df888.
 set(buildCacheKey('preset', beepboop), {
-	packageRules: [{
-		matchManagers: ['github-actions'],
-		matchDepTypes: ['action'],
-		matchPackageNames: ['kjanat/beepboop'],
-		pinDigests: false,
-		enabled: false,
-	}],
+	packageRules: [
+		{
+			matchManagers: ['github-actions'],
+			matchDepTypes: ['action'],
+			matchPackageNames: ['kjanat/beepboop'],
+			pinDigests: false,
+			enabled: false,
+		},
+	],
 });
 const { config: nice, visitedPresets } = await resolveConfigPresets({ extends: [hostedNice] });
 const lookup = (config, packageName, overrides = {}) =>
@@ -122,7 +124,10 @@ test('Effect ownership follows the target package of a Bun catalog alias', async
 	const manifest = { catalogs: { tools: { tsc: 'npm:typescript@5', oxlint: '1', 'oxlint-tsgolint': '0.1' } } };
 	const [manager] = config.customManagers;
 	const { deps } = await extractPackageFile(JSON.stringify(manifest), 'package.json', manager);
-	assert.deepEqual(deps.map((dep) => dep.packageName), ['typescript', 'oxlint', 'oxlint-tsgolint']);
+	assert.deepEqual(
+		deps.map((dep) => dep.packageName),
+		['typescript', 'oxlint', 'oxlint-tsgolint'],
+	);
 	for (const dep of deps) {
 		const input = { ...config, ...dep, manager: manager.customType };
 		assert.equal((await applyPackageRules(input)).enabled, false);
