@@ -192,6 +192,23 @@ test('nice automerges the routine dev batch and keeps specialized and urgent upd
 	}
 });
 
+test('nice groups routine Go library updates and enables tidy for dependent modules', async () => {
+	assert.ok(nice.gomod.postUpdateOptions.includes('gomodTidyAll'));
+	for (const depType of ['require', 'indirect']) {
+		const dep = { manager: 'gomod', datasource: 'go', depType };
+		const routine = await lookup(nice, 'example.org/lib', dep);
+		assert.equal(routine.groupSlug, 'go-libraries');
+		const major = await lookup(nice, 'example.org/lib', { ...dep, updateType: 'major' });
+		assert.notEqual(major.groupSlug, 'go-libraries');
+		const urgent = await lookup(nice, 'example.org/lib', {
+			...dep,
+			...nice.vulnerabilityAlerts,
+			isVulnerabilityAlert: true,
+		});
+		assert.equal(urgent.groupName, null);
+	}
+});
+
 test('nice groups Wrangler with Workers by default and permits the Astro override', async () => {
 	const wrangler = await lookup(nice, 'wrangler');
 	assert.equal(wrangler.groupSlug, 'cloudflare-workers');

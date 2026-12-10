@@ -12,6 +12,7 @@
 		"./cooldown",
 		"./weekly-devdeps",
 		"./toolchain-go",
+		"./gomod-workspaces",
 		"./toolchain-node",
 		"./toolchain-bun",
 		"./toolchain-pnpm",

@@ -27,12 +27,12 @@ runs on Monday mornings and release attachments require review.
 Go, Node, Bun, pnpm and Python toolchains have their own groups. Numeric mise pins
 retain their precision. TypeScript, Vite docs, WASM and Workers tooling use their
 compatibility groups ahead of the general dev batch. Wrangler has a daily window.
+Go library minor and patch updates share a PR. Renovate tidies the updated Go
+module and local modules that depend on it.
 
 Add `effect-tsgo` where the patcher owns TypeScript and Oxlint, `astro-cloudflare`
-where Wrangler should move with Astro, and `gomod-workspaces` where all modules
-should be tidied. The broader `automerge` preset also covers production dependencies.
-The Actions Node runtime policy is for action authors. Autodiscovered forks need
-the root setting described below.
+where Wrangler should move with Astro. The broader `automerge` preset also covers production dependencies.
+The Actions Node runtime policy is for action authors.
 
 If a repository already has a cadence or you only want selected features,
 start with the base and add its opt-ins directly:
@@ -98,7 +98,7 @@ whatever Node release happens to be newest.
 | `cooldown`                                                                              | Holds back fresh releases and suppresses an older passing candidate when Renovate reports a newer pending version in the same update bucket. |
 | `weekly-devdeps`                                                                        | Groups routine non-major `devDependencies` across the workspace, without turning on pinning or automerge.                                    |
 | `effect-tsgo`                                                                           | Keeps TypeScript, Oxlint and `oxlint-tsgolint` under the tsgo patcher's compatibility policy, instead of bumping them independently.         |
-| `automerge`, `major-approval`, `lock-maintenance`, `security`, `forks`                  | Separate switches for workflows that need them. Review a repo's required checks before enabling automerge.                                   |
+| `automerge`, `major-approval`, `lock-maintenance`, `security`                           | Separate switches for workflows that need them. Review a repo's required checks before enabling automerge.                                   |
 | `mise-precision`                                                                        | Keeps a numeric mise selector at the precision the maintainer chose.                                                                         |
 | `toolchain-go`, `toolchain-node`, `toolchain-bun`, `toolchain-pnpm`, `toolchain-python` | Groups related declarations for one toolchain, without rewriting compatibility floors.                                                       |
 | `wrangler`                                                                              | Batches routine Wrangler and first-party Workers tooling in the same daily window. Does not set a release age for peers.                     |
@@ -106,11 +106,9 @@ whatever Node release happens to be newest.
 | `gomod-workspaces`                                                                      | Keeps Go module updates together and tidies affected modules.                                                                                |
 | `release-assets`                                                                        | Keeps automatic merge off for GitHub release-attachment updates. Load it after an automerge preset.                                          |
 
-A fork that Renovate finds through autodiscovery is skipped unless
-`forkProcessing` is `enabled`. Renovate reads that setting from the raw root
-configuration before it resolves any presets, so extending `forks` alone does
-not help. Set `"forkProcessing": "enabled"` directly in the fork's root
-configuration, or enable `forkProcessing` in the global bot configuration.
+To enable Renovate on an autodiscovered fork, set `"forkProcessing": "enabled"`
+in that fork's root `renovate.json` or in the bot's global configuration.
+Renovate checks this setting before loading presets.
 
 With `base`, ordinary Wrangler PRs open between **07:00 and 10:00
 Europe/Amsterdam** and can refresh outside that window. The base clears

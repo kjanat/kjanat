@@ -206,32 +206,3 @@ test('ecosystem presets group their compatibility cohorts, not unrelated tools o
 	assert.equal((await rule(wasm.packageRules, 'mise', dep)).groupSlug, 'wasm-tooling');
 	assert.equal((await rule(wasm.packageRules, 'cargo', { depName: 'wasmparser' })).groupSlug, 'wasm-tooling');
 });
-
-test('fork opt-in is independent of grouping, scheduling and automerge', async () => {
-	const { $schema, description, ...settings } = await preset('forks');
-	assert.deepEqual(settings, { forkProcessing: 'enabled' });
-});
-
-test('extending the forks preset does not enable an autodiscovered fork; a root forkProcessing setting does', async () => {
-	const api = (await loadRenovate('modules/platform/api.js')).default;
-	const { setPlatformApi } = await loadRenovate('modules/platform/index.js');
-	const { initApis } = await loadRenovate('workers/repository/init/apis.js');
-	const forks = await preset('forks');
-	assert.match(forks.description, /directly in its root configuration/);
-	const skipped = async (repoConfig) => {
-		api.set('github', {
-			initRepo: async () => ({ defaultBranch: 'master', isFork: true }),
-			getJsonFile: async () => repoConfig,
-		});
-		setPlatformApi('github');
-		try {
-			await initApis({ forkProcessing: 'auto' });
-			return false;
-		} catch (error) {
-			assert.equal(error.message, 'fork');
-			return true;
-		}
-	};
-	assert.equal(await skipped({ extends: ['github>kjanat/kjanat//configs/renovate/forks'] }), true);
-	assert.equal(await skipped({ forkProcessing: 'enabled', extends: ['github>kjanat/kjanat//configs/renovate/forks'] }), false);
-});

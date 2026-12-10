@@ -1,5 +1,0 @@
-{
-	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
-	"description": "Sets forkProcessing to enabled for a repository that is a fork. Renovate checks forkProcessing in the raw root configuration before it resolves presets, so an autodiscovered fork that only extends this preset is still skipped. To process such a fork, set \"forkProcessing\": \"enabled\" directly in its root configuration, or enable forkProcessing in the global bot configuration.",
-	"forkProcessing": "enabled"
-}
