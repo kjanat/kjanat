@@ -35,32 +35,40 @@ export function buildMiseAnnotations() {
 	const annotation = r`#[ \t]+renovate:[ \t]+datasource=(?<datasource>\S+)[ \t]+depName=(?<depName>\S+)`;
 
 	return {
-		customManagers: [{
-			customType: 'regex',
-			description: 'Track annotated version declarations in root mise.toml tool tables',
-			managerFilePatterns: [r`/^mise\.toml$/`],
-			matchStringsStrategy: 'recursive',
-			matchStrings: [
-				`${section}|${token}`,
-				r`^\[tools(?:\.|\])[\s\S]*$`,
-				`(?:^|\\r?\\n)${space}${prefix}${version}["']${tail}${space}${annotation}|${token}`,
-				`^\\s*${prefix}${version}`,
-			],
-			datasourceTemplate: '{{#if subtool}}{{#if (equals key "version")}}{{{datasource}}}{{/if}}{{else}}{{{datasource}}}{{/if}}',
-			extractVersionTemplate: '^(?:v|version_)?(?<version>.+)$',
-			depTypeTemplate: 'mise-tool',
-			autoReplaceStringTemplate: r`{{{replace "[^\"']+$" "" replaceString}}}{{{newValue}}}`,
-		}],
-		packageRules: [{
-			description: 'Review dependency renames and their mise aliases together',
-			matchManagers: ['custom.regex'],
-			matchDepTypes: ['mise-tool'],
-			matchUpdateTypes: ['replacement'],
-			enabled: false,
-		}],
+		customManagers: [
+			{
+				customType: 'regex',
+				description: 'Track annotated version declarations in root mise.toml tool tables',
+				managerFilePatterns: [r`/^mise\.toml$/`],
+				matchStringsStrategy: 'recursive',
+				matchStrings: [
+					`${section}|${token}`,
+					r`^\[tools(?:\.|\])[\s\S]*$`,
+					`(?:^|\\r?\\n)${space}${prefix}${version}["']${tail}${space}${annotation}|${token}`,
+					`^\\s*${prefix}${version}`,
+				],
+				datasourceTemplate:
+					'{{#if subtool}}{{#if (equals key "version")}}{{{datasource}}}{{/if}}{{else}}{{{datasource}}}{{/if}}',
+				extractVersionTemplate: '^(?:v|version_)?(?<version>.+)$',
+				depTypeTemplate: 'mise-tool',
+				autoReplaceStringTemplate: r`{{{replace "[^\"']+$" "" replaceString}}}{{{newValue}}}`,
+			},
+		],
+		packageRules: [
+			{
+				description: 'Review dependency renames and their mise aliases together',
+				matchManagers: ['custom.regex'],
+				matchDepTypes: ['mise-tool'],
+				matchUpdateTypes: ['replacement'],
+				enabled: false,
+			},
+		],
 	};
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-	await writeFile(new URL('../configs/renovate/mise-annotations.json', import.meta.url), JSON.stringify(buildMiseAnnotations(), null, '\t') + '\n');
+	await writeFile(
+		new URL('../configs/renovate/mise-annotations.json', import.meta.url),
+		JSON.stringify(buildMiseAnnotations(), null, '\t') + '\n',
+	);
 }
