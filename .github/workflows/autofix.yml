@@ -10,7 +10,7 @@ on:
     paths: ["configs/dprint.*.json"]
   workflow_dispatch:
 concurrency: ${{ github.event_name == 'pull_request' && format('autofix/dprint/{0}', github.event.pull_request.number) || 'autofix/dprint' }}
-defaults: { run: { shell: 'actions-shell bash {0}' } }
+defaults: { run: { shell: "actions-shell bash {0}" } }
 permissions: { contents: read }
 
 jobs:

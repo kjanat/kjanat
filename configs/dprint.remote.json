@@ -21,7 +21,8 @@
 	"gofumpt": { "extra": { "groupParams": true, "clotheReturns": true, "balanceCalls": true } },
 	"json": {
 		"jsonTrailingCommaFiles": ["**/.vscode/*.json", "**/.zed/{settings,tasks,debug}.json", "**/tsconfig*.json"],
-		"associations": ["package.json"]
+		"associations": ["package.json"],
+		"overrides": [{ "files": ["package-lock.json"], "useTabs": false }]
 	},
 	"jupyter": {},
 	"malva": {},
