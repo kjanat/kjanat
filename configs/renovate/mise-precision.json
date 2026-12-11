@@ -3,6 +3,18 @@
 	"description": "Preserve the component count of numeric mise tool selectors.",
 	"packageRules": [
 		{
+			"description": "Filter loose numeric releases to the selector precision before Renovate chooses a candidate.",
+			"matchManagers": [
+				"mise",
+				"custom.regex"
+			],
+			"matchCurrentValue": "/^v?[0-9]+(\\.[0-9]+){0,2}$/",
+			"matchJsonata": [
+				"(manager = \"mise\" or depType = \"mise-tool\") and versioning = \"loose\" and $not($exists(allowedVersions) and $boolean(allowedVersions))"
+			],
+			"allowedVersions": "/^v?[0-9]+{{#each (split currentVersion \".\")}}{{#unless @first}}\\.[0-9]+{{/unless}}{{/each}}$/"
+		},
+		{
 			"matchManagers": [
 				"mise",
 				"custom.regex"

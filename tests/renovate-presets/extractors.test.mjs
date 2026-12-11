@@ -320,3 +320,27 @@ it('routes equally named and versioned dependencies to their exact Bun catalog',
 		);
 	}
 });
+
+it('extracts only tool-table versions and preserves options preceding version', async () => {
+	const [manager] = await config('mise-annotations');
+	const tag = '# renovate: datasource=npm depName=tool';
+	const actual = `thing = { os = ["test-1", "linux"], note = "version = '1', #", version = '1', x = 1 } ${tag}`;
+	for (const quote of ["'''", '"""']) {
+		const text = [
+			'[tasks.demo]', `run = ${quote}`, '[tools]', actual, quote,
+			'[tools]', `description = ${quote}`, actual, quote, actual, '[tools.other]', `os = "1" ${tag}`, `version = "1" ${tag}`,
+			'[env]', `unrelated = "1" ${tag}`,
+		].join('\n');
+		const result = deps(regex.extractPackageFile(text, 'mise.toml', manager));
+		assert.equal(result.length, 2);
+		const updated = await rewrite(manager, text, 'mise.toml', regex, 0, { newValue: '2', autoReplaceGlobalMatch: true });
+		const offset = text.lastIndexOf(actual);
+		assert.equal(updated, text.slice(0, offset) + text.slice(offset).replace(", version = '1'", ", version = '2'"));
+	}
+});
+
+it('ships the generated mise annotation matcher', async () => {
+	const { buildMiseAnnotations } = await import('../../scripts/renovate-mise-annotations.mjs');
+	const published = await readFile(new URL('../../configs/renovate/mise-annotations.json', import.meta.url), 'utf8');
+	assert.deepEqual(JSON.parse(published), buildMiseAnnotations());
+});

@@ -50,7 +50,7 @@ test('mise numeric declarations retain their precision; lockfile-only updates an
 test('mise precision also applies to annotated selectors, scoped to mise-tool dependencies', async () => {
 	const { packageRules } = await preset('mise-precision');
 	const { customManagers } = await preset('mise-annotations');
-	const content = 'tool = "1.2" # renovate: datasource=npm depName=tool';
+	const content = '[tools]\ntool = "1.2" # renovate: datasource=npm depName=tool';
 	const [dep] = await extract('custom/regex', content, 'mise.toml', customManagers[0]);
 	assert.equal(dep.depType, 'mise-tool');
 	assert.equal((await rule(packageRules, 'regex', { ...dep, newValue: '1.3.4' })).enabled, false);
@@ -217,4 +217,51 @@ test('ecosystem presets group their compatibility cohorts, not unrelated tools o
 	const [dep] = await extract('mise', '[tools]\nwasm-tools = "1.2.3"\n', 'mise.toml');
 	assert.equal((await rule(wasm.packageRules, 'mise', dep)).groupSlug, 'wasm-tooling');
 	assert.equal((await rule(wasm.packageRules, 'cargo', { depName: 'wasmparser' })).groupSlug, 'wasm-tooling');
+});
+
+test('loose mise lookup selects a two-component release even when a newer patch exists', async (t) => {
+	const { getConfig } = await loadRenovate('config/defaults.js');
+	const { getDatasourceFor } = await loadRenovate('modules/datasource/common.js');
+	const { lookupUpdates } = await loadRenovate('workers/repository/process/lookup/index.js');
+	t.mock.method(getDatasourceFor('github-releases'), 'getReleases', async () => ({
+		releases: ['1.2', '1.3', '1.3.4'].map((version) => ({ version })),
+	}));
+	const { customManagers } = await preset('mise-annotations');
+	const [dep] = await extract('custom/regex', '[tools]\ntool = "1.2" # renovate: datasource=github-releases depName=example/tool', 'mise.toml', customManagers[0]);
+	const input = {
+		...getConfig(), ...dep, packageName: dep.depName, packageFile: 'mise.toml', manager: 'regex', versioning: 'loose',
+	};
+	const proposals = async (config) => {
+		const result = (await lookupUpdates(await applyPackageRules(config))).unwrap();
+		assert.ok(result.ok);
+		return result.val.updates.map((update) => update.newValue);
+	};
+	assert.deepEqual(await proposals(input), ['1.3.4']);
+	const { packageRules } = await preset('mise-precision');
+	assert.deepEqual(await proposals({ ...input, packageRules }), ['1.3']);
+	assert.deepEqual(await proposals({ ...input, packageRules, allowedVersions: '/^1\\.2$/' }), []);
+});
+
+test('a datasource rename is removed before Renovate can rewrite an annotated tool', async (t) => {
+	const { getConfig } = await loadRenovate('config/defaults.js');
+	const { getDatasourceFor } = await loadRenovate('modules/datasource/common.js');
+	const { lookupUpdates } = await loadRenovate('workers/repository/process/lookup/index.js');
+	const { flattenUpdates } = await loadRenovate('workers/repository/updates/flatten.js');
+	const annotations = await preset('mise-annotations');
+	const text = '[tools]\n"tool-1" = { version = "1", os = ["test-1"] } # renovate: datasource=github-releases depName=old/tool';
+	const [dep] = await extract('custom/regex', text, 'mise.toml', annotations.customManagers[0]);
+	const config = { ...getConfig(), ...annotations, semanticCommits: 'disabled' };
+	t.mock.method(getDatasourceFor('github-releases'), 'getReleases', async () => ({
+		releases: [{ version: '1' }], replacementName: 'new/tool', replacementVersion: '2',
+	}));
+	const result = (await lookupUpdates({
+		...config, ...dep, manager: 'regex', packageName: dep.depName, packageFile: 'mise.toml', versioning: 'loose',
+	})).unwrap();
+	assert.ok(result.ok);
+	const rename = result.val.updates.find((update) => update.updateType === 'replacement');
+	assert.equal(rename?.newName, 'new/tool');
+	assert.equal(rename.newValue, '2');
+	const packages = { regex: [{ packageFile: 'mise.toml', deps: [{ ...dep, updates: [rename] }] }] };
+	assert.equal((await flattenUpdates({ ...config, packageRules: [] }, packages)).length, 1);
+	assert.deepEqual(await flattenUpdates(config, packages), []);
 });

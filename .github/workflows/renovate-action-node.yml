@@ -8,6 +8,7 @@ on:
       - configs/renovate-action-node.*
       - configs/renovate/**
       - tests/renovate-presets/**
+      - scripts/renovate-mise-annotations.mjs
       - scripts/renovate-action-node.mjs
       - scripts/runner-node-source.mjs
       - tests/renovate-action-node/**
@@ -49,7 +50,7 @@ jobs:
         env: { RENOVATE_PACKAGE_ROOT: "${{ runner.temp }}/action-node-tests/node_modules/renovate" }
         run: |
           node --test tests/renovate-presets/*.test.mjs
-          node "${RENOVATE_PACKAGE_ROOT}/dist/config-validator.js" --strict --no-global configs/renovate/*.json
+          node "${RENOVATE_PACKAGE_ROOT}/dist/config-validator.js" --strict --no-global renovate.json configs/renovate/*.json
       - name: propose a runner-major update
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         uses: kjanat/beepboop/actions/pull-request@v1

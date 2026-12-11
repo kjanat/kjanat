@@ -65,6 +65,21 @@ grouping first and narrower compatibility or safety rules last.
 | `dprint-plugins`   | npm plugins (including scopes) and kjanat's GitHub-release WASM plugins, in root and shared dprint configs. Checksummed references require a companion update and are not rewritten in isolation.   |
 | `bun-catalogs`     | Bun `catalog` and named `catalogs` at the root or inside `workspaces`, including npm aliases. This is for Renovate builds that do not already discover the same catalog entries.                    |
 
+Mise annotations apply in `[tools]` and on the `version` key of
+`[tools.name]` for simple tool names. Use one line for the annotated
+declaration. Flat inline options can precede or follow `version` and can
+contain strings, numbers, booleans or flat arrays. Put annotated entries
+before unsupported values (such as multiline arrays or nested inline tables)
+or dotted keys in the same tool table.
+Strings and comments in other tables are ignored. Handle a package rename
+manually so its datasource annotation and local alias stay consistent.
+
+With loose versioning and a numeric mise selector, `mise-precision` filters
+the release list before selection: a `1.2` pin can take `1.3` even when
+`1.3.4` exists. Explicit `allowedVersions` rules take precedence. With a
+separate version constraint or another versioning scheme, the final precision
+guard can suppress an update if the selected candidate adds or drops a component.
+
 For a mise short name the native manager already recognizes, prefer not to
 annotate it. If you need to override the source, restrict a repository rule
 with `matchManagers: ["mise"]`, the file and the exact native dependency
