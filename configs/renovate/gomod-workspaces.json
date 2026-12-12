@@ -1,21 +1,12 @@
 {
 	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
-	"description": "Batch routine Go library updates and tidy all connected modules. Disables direct updates of the go directive, but cannot keep artifact processing (go get, go mod tidy) from raising the supported Go floor.",
+	"description": "Batch routine Go library updates and tidy all connected modules.",
 	"gomod": {
 		"postUpdateOptions": [
 			"gomodTidyAll"
 		]
 	},
 	"packageRules": [
-		{
-			"matchManagers": [
-				"gomod"
-			],
-			"matchDepTypes": [
-				"golang"
-			],
-			"enabled": false
-		},
 		{
 			"matchManagers": [
 				"gomod"

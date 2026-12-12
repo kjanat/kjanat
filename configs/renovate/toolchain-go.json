@@ -1,6 +1,6 @@
 {
 	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
-	"description": "Batch Go patch updates to explicit toolchains without raising the go.mod or go.work minimum version.",
+	"description": "Raise the go.mod go directive to the .0 release of each new Go version, together with the toolchain, and batch Go patch updates to explicit toolchains.",
 	"customManagers": [
 		{
 			"customType": "regex",
@@ -17,13 +17,31 @@
 	],
 	"packageRules": [
 		{
+			"description": "Raise the go directive to the .0 release of each new Go version.",
 			"matchManagers": [
 				"gomod"
 			],
 			"matchDepTypes": [
 				"golang"
 			],
-			"enabled": false
+			"rangeStrategy": "bump",
+			"allowedVersions": "/^\\d+\\.\\d+\\.0$/"
+		},
+		{
+			"description": "Raise the go directive and the toolchain together on a new Go release.",
+			"matchManagers": [
+				"gomod"
+			],
+			"matchDepTypes": [
+				"golang",
+				"toolchain"
+			],
+			"matchUpdateTypes": [
+				"minor",
+				"major"
+			],
+			"groupName": "Go release",
+			"groupSlug": "go-release"
 		},
 		{
 			"matchManagers": [
