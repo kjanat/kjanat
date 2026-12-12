@@ -152,6 +152,15 @@ test('nice resolves relative components at the consumer ref and Beepboop at its 
 	}
 });
 
+test('nice raises the go directive with the toolchain on a new Go release', async () => {
+	const go = { manager: 'gomod', datasource: 'golang-version', depType: 'golang', updateType: 'minor' };
+	const directive = await lookup(nice, 'go', go);
+	assert.notEqual(directive.enabled, false);
+	assert.equal(directive.rangeStrategy, 'bump');
+	assert.equal(directive.groupSlug, 'go-release');
+	assert.equal((await lookup(nice, 'go', { ...go, depType: 'toolchain' })).groupSlug, 'go-release');
+});
+
 test('nice honors rolling Beepboop actions with native and anchored declarations', async () => {
 	for (const manager of ['github-actions', 'regex']) {
 		const action = { manager, datasource: 'github-tags', depType: 'action', currentValue: 'v1', pinDigests: true };

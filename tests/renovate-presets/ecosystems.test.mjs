@@ -16,6 +16,7 @@ await init();
 const { GlobalConfig } = await loadRenovate('config/global.js');
 const { applyPackageRules } = await loadRenovate('util/package-rules/index.js');
 const { doAutoReplace } = await loadRenovate('workers/repository/update/branch/auto-replace.js');
+const { getRegexPredicate } = await loadRenovate('util/string-match.js');
 const extract = async (manager, content, packageFile, config = {}) => {
 	const entry = manager === 'npm' ? 'npm/extract/index.js' : `${manager}/index.js`;
 	const { extractPackageFile } = await loadRenovate(`modules/manager/${entry}`);
@@ -59,16 +60,22 @@ test('mise precision also applies to annotated selectors, scoped to mise-tool de
 	assert.notEqual((await rule(packageRules, 'regex', other)).enabled, false);
 });
 
-test('Go batches explicit go.mod, go.work, mise and Docker toolchains without rewriting the floor', async () => {
+test('Go raises the go directive with the toolchain on a new release and batches toolchain patches', async () => {
 	const { customManagers, packageRules } = await preset('toolchain-go');
 	const [minimum, toolchain] = await extract(
 		'gomod',
 		'module example.com/mod\n\ngo 1.24\ntoolchain go1.25.0\n',
 		'go.mod',
 	);
-	assert.equal((await rule(packageRules, 'gomod', minimum)).enabled, false);
+	const directive = await rule(packageRules, 'gomod', minimum, 'minor');
+	assert.notEqual(directive.enabled, false);
+	assert.equal(directive.rangeStrategy, 'bump');
+	assert.equal(directive.groupSlug, 'go-release');
+	const allowed = getRegexPredicate(directive.allowedVersions);
+	assert.ok(allowed('1.26.0'));
+	assert.ok(!allowed('1.26.3'));
 	assert.equal((await rule(packageRules, 'gomod', toolchain)).groupSlug, 'go-toolchain');
-	assert.equal((await rule(packageRules, 'gomod', toolchain, 'minor')).groupSlug, undefined);
+	assert.equal((await rule(packageRules, 'gomod', toolchain, 'minor')).groupSlug, 'go-release');
 
 	const content = 'go 1.24\r\n\r\ntoolchain go1.25.0\r\n\r\nuse ./module\r\n';
 	const [workspace] = await extract('custom/regex', content, 'go.work', customManagers[0]);
@@ -122,7 +129,7 @@ test('Go workspaces tidy connected modules and group ordinary non-major Go depen
 		'module example.com/mod\n\ngo 1.24\nrequire golang.org/x/net v0.1.0\n',
 		'go.mod',
 	);
-	assert.equal((await rule(packageRules, 'gomod', floor)).enabled, false);
+	assert.notEqual((await rule(packageRules, 'gomod', floor)).enabled, false);
 	assert.equal((await rule(packageRules, 'gomod', dependency)).groupSlug, 'go-libraries');
 	assert.equal((await rule(packageRules, 'gomod', dependency, 'major')).groupSlug, undefined);
 });

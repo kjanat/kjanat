@@ -107,19 +107,20 @@ whatever Node release happens to be newest.
 
 ## Policy and grouping
 
-| Preset                                                                                  | What it changes                                                                                                                              |
-| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `weekly`                                                                                | Opens routine PRs in a weekly Amsterdam window; keeps existing branches eligible for updates outside the window.                             |
-| `cooldown`                                                                              | Holds back fresh releases and suppresses an older passing candidate when Renovate reports a newer pending version in the same update bucket. |
-| `weekly-devdeps`                                                                        | Groups routine non-major `devDependencies` across the workspace, without turning on pinning or automerge.                                    |
-| `effect-tsgo`                                                                           | Keeps TypeScript, Oxlint and `oxlint-tsgolint` under the tsgo patcher's compatibility policy, instead of bumping them independently.         |
-| `automerge`, `major-approval`, `lock-maintenance`, `security`                           | Separate switches for workflows that need them. Review a repo's required checks before enabling automerge.                                   |
-| `mise-precision`                                                                        | Keeps a numeric mise selector at the precision the maintainer chose.                                                                         |
-| `toolchain-go`, `toolchain-node`, `toolchain-bun`, `toolchain-pnpm`, `toolchain-python` | Groups related declarations for one toolchain, without rewriting compatibility floors.                                                       |
-| `wrangler`                                                                              | Batches routine Wrangler and first-party Workers tooling in the same daily window. Does not set a release age for peers.                     |
-| `astro-cloudflare`, `typescript-tooling`, `vite-docs`, `wasm-tooling`                   | Compatibility groups narrower than a generic dependency batch.                                                                               |
-| `gomod-workspaces`                                                                      | Keeps Go module updates together and tidies affected modules.                                                                                |
-| `release-assets`                                                                        | Keeps automatic merge off for GitHub release-attachment updates. Load it after an automerge preset.                                          |
+| Preset                                                                  | What it changes                                                                                                                                                  |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `weekly`                                                                | Opens routine PRs in a weekly Amsterdam window; keeps existing branches eligible for updates outside the window.                                                 |
+| `cooldown`                                                              | Holds back fresh releases and suppresses an older passing candidate when Renovate reports a newer pending version in the same update bucket.                     |
+| `weekly-devdeps`                                                        | Groups routine non-major `devDependencies` across the workspace, without turning on pinning or automerge.                                                        |
+| `effect-tsgo`                                                           | Keeps TypeScript, Oxlint and `oxlint-tsgolint` under the tsgo patcher's compatibility policy, instead of bumping them independently.                             |
+| `automerge`, `major-approval`, `lock-maintenance`, `security`           | Separate switches for workflows that need them. Review a repo's required checks before enabling automerge.                                                       |
+| `mise-precision`                                                        | Keeps a numeric mise selector at the precision the maintainer chose.                                                                                             |
+| `toolchain-node`, `toolchain-bun`, `toolchain-pnpm`, `toolchain-python` | Groups related declarations for one toolchain, without rewriting compatibility floors.                                                                           |
+| `toolchain-go`                                                          | Raises the `go` directive in `go.mod` to the `.0` release of each new Go version, in one `go-release` branch with the toolchain. Groups toolchain patch updates. |
+| `wrangler`                                                              | Batches routine Wrangler and first-party Workers tooling in the same daily window. Does not set a release age for peers.                                         |
+| `astro-cloudflare`, `typescript-tooling`, `vite-docs`, `wasm-tooling`   | Compatibility groups narrower than a generic dependency batch.                                                                                                   |
+| `gomod-workspaces`                                                      | Keeps Go module updates together and tidies affected modules.                                                                                                    |
+| `release-assets`                                                        | Keeps automatic merge off for GitHub release-attachment updates. Load it after an automerge preset.                                                              |
 
 To enable Renovate on an autodiscovered fork, set `"forkProcessing": "enabled"`
 in that fork's root `renovate.json` or in the bot's global configuration.
