@@ -21,8 +21,7 @@
 	"gofumpt": { "extra": { "groupParams": true, "clotheReturns": true, "balanceCalls": true } },
 	"json": {
 		"jsonTrailingCommaFiles": ["**/.vscode/*.json", "**/.zed/{settings,tasks,debug}.json", "**/tsconfig*.json"],
-		"associations": ["package.json"],
-		"overrides": [{ "files": ["package-lock.json"], "useTabs": false }]
+		"associations": ["package.json"]
 	},
 	"jupyter": {},
 	"malva": {},
@@ -62,7 +61,9 @@
 	"yaml": { "printWidth": 160 },
 	"excludes": [
 		"**/.venv",
-		"**/{*-,bun}lock(.*)?",
+		"**/bun.lock",
+		"**/package-lock.json",
+		"**/pnpm-lock.yaml"
 		"**/node_modules",
 		"**/worker-configuration.d.ts",
 		"**/.agents",
