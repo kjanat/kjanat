@@ -82,7 +82,7 @@ include = ["pyproject.toml"]
 # Runner
 [[schemas]]
 toml-version = "v1.1.0"
-path         = "https://kjanat.github.io/runner/schemas/runner.toml.schema.json"
+path         = "https://apt.runner.kjanat.dev/schemas/runner.toml.schema.json"
 include      = ["runner.toml", ".runner.toml"]
 
 # Zed Editor
