@@ -5436,7 +5436,7 @@
       }
     },
     "plugin:ruff": {
-      "$id": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.6/schema.json",
+      "$id": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.7/schema.json",
       "$defs": {
         "dprint-override": {
           "type": "object",
@@ -5446,10 +5446,10 @@
           ],
           "properties": {
             "docstringCodeFormat": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.6/schema.json#/properties/docstringCodeFormat"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.7/schema.json#/properties/docstringCodeFormat"
             },
             "docstringCodeLineWidth": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.6/schema.json#/properties/docstringCodeLineWidth"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.7/schema.json#/properties/docstringCodeLineWidth"
             },
             "embedded": {
               "description": "The plugins that format the code the plugin hands back to dprint for the files, by the code's file extension, in order. An empty array leaves that code as it is.",
@@ -5480,34 +5480,34 @@
               ]
             },
             "fixLintErrors": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.6/schema.json#/properties/fixLintErrors"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.7/schema.json#/properties/fixLintErrors"
             },
             "indentStyle": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.6/schema.json#/properties/indentStyle"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.7/schema.json#/properties/indentStyle"
             },
             "indentWidth": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.6/schema.json#/properties/indentWidth"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.7/schema.json#/properties/indentWidth"
             },
             "lineEnding": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.6/schema.json#/properties/lineEnding"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.7/schema.json#/properties/lineEnding"
             },
             "lineLength": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.6/schema.json#/properties/lineLength"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.7/schema.json#/properties/lineLength"
             },
             "nestedStringQuoteStyle": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.6/schema.json#/properties/nestedStringQuoteStyle"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.7/schema.json#/properties/nestedStringQuoteStyle"
             },
             "preview": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.6/schema.json#/properties/preview"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.7/schema.json#/properties/preview"
             },
             "quoteStyle": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.6/schema.json#/properties/quoteStyle"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.7/schema.json#/properties/quoteStyle"
             },
             "skipMagicTrailingComma": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.6/schema.json#/properties/skipMagicTrailingComma"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.7/schema.json#/properties/skipMagicTrailingComma"
             },
             "targetVersion": {
-              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.6/schema.json#/properties/targetVersion"
+              "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.7/schema.json#/properties/targetVersion"
             }
           }
         }
@@ -5738,12 +5738,12 @@
               "description": "Overrides of a plugin's configuration, one or more.",
               "anyOf": [
                 {
-                  "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.6/schema.json#/$defs/dprint-override"
+                  "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.7/schema.json#/$defs/dprint-override"
                 },
                 {
                   "type": "array",
                   "items": {
-                    "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.6/schema.json#/$defs/dprint-override"
+                    "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.7/schema.json#/$defs/dprint-override"
                   }
                 }
               ]
@@ -5830,6 +5830,7 @@
           ]
         }
       },
+      "x-overview": "Wrapper plugin that formats Python code via [Ruff](https://docs.astral.sh/ruff/).\n\nFormats .py and .pyi files.\n\nNote: For formatting .ipynb files, use the [Jupyter plugin](/plugins/jupyter) along with this plugin.\n\n## Install and setup\n\nIn your project's directory with a dprint.json file, run:\n\n```shellsession\ndprint add ruff\n```\n\nThis will update your config file to have an entry for the plugin. Then optionally specify a `\"ruff\"` property to add configuration:\n\n```jsonc\n{\n  \"ruff\": {\n    // ruff's config goes here\n  },\n  \"plugins\": [\n    \"npm:@dprint/ruff@0.12.7\"\n  ]\n}\n```\n",
       "x-playground": {
         "extension": "py",
         "input": [
@@ -5857,6 +5858,22 @@
           "",
           "if __name__=='__main__':",
           "    summarize(load_orders(sys.argv[1] if len(sys.argv)>1 else 'orders.csv'))"
+        ]
+      },
+      "x-plugin": {
+        "description": "Ruff (Python) wrapper plugin.",
+        "configExcludes": [],
+        "configKey": "ruff",
+        "displayName": "ruff",
+        "fileExtensions": [
+          "py",
+          "pyi"
+        ],
+        "keywords": [
+          "python",
+          "ruff",
+          "black",
+          "flake8"
         ]
       },
       "x-sections": [
@@ -13895,12 +13912,12 @@
               "description": "Overrides of a plugin's configuration, one or more.",
               "anyOf": [
                 {
-                  "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.6/schema.json#/$defs/dprint-override"
+                  "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.7/schema.json#/$defs/dprint-override"
                 },
                 {
                   "type": "array",
                   "items": {
-                    "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.6/schema.json#/$defs/dprint-override"
+                    "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.7/schema.json#/$defs/dprint-override"
                   }
                 }
               ]
@@ -13913,7 +13930,7 @@
       },
       "allOf": [
         {
-          "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.6/schema.json"
+          "$ref": "https://plugins.dprint.dev/dprint/dprint-plugin-ruff/0.12.7/schema.json"
         }
       ]
     },
