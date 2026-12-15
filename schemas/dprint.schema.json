@@ -10161,8 +10161,7 @@
           },
           "type": "object",
           "additionalProperties": {
-            "type": "string",
-            "pattern": "^\\.*[^./\\\\][^/\\\\]*$"
+            "type": "string"
           }
         },
         "taggedTemplate.formatEmbedded": {
