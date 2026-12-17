@@ -7,7 +7,6 @@
 		"./mise-annotations",
 		"./mise-precision",
 		"./dprint-plugins",
-		"./bun-catalogs",
 		"./weekly",
 		"./cooldown",
 		"./weekly-devdeps",

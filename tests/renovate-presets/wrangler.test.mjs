@@ -34,7 +34,7 @@ test('Wrangler, its runtime and first-party integrations form one routine update
 		['@cloudflare/vite-plugin', {}],
 		['@cloudflare/vitest-plugin', {}],
 		['@cloudflare/vitest-pool-workers', {}],
-		['@cloudflare/workers-types', { manager: 'jsonata', depName: 'workers-types', depType: 'bun.catalog' }],
+		['@cloudflare/workers-types', { manager: 'bun', depName: 'workers-types', depType: 'bun.catalog.default' }],
 	]) {
 		const actual = await apply(fixture(name, { minimumReleaseAge: '48h', ...extras }));
 		assert.equal(actual.groupSlug, 'cloudflare-workers', name);

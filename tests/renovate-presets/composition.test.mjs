@@ -61,7 +61,7 @@ const lookup = (config, packageName, overrides = {}) =>
 	});
 
 test('extractors compose with the base without adding schedule or automerge policies', async () => {
-	const config = await combine('base', 'actions-anchors', 'mise-annotations', 'dprint-plugins', 'bun-catalogs');
+	const config = await combine('base', 'actions-anchors', 'mise-annotations', 'dprint-plugins');
 	assert.ok(config.customManagers.length >= 5);
 	assert.equal(config.automerge, undefined);
 	assert.equal(config.schedule, undefined);
@@ -119,21 +119,16 @@ test('Effect ownership overrides the dev batch without affecting unrelated tools
 });
 
 test('Effect ownership follows the target package of a Bun catalog alias', async () => {
-	const config = await combine('bun-catalogs', 'effect-tsgo');
-	const { extractPackageFile } = await fromRenovate('modules/manager/custom/jsonata/index.js');
-	const manifest = { catalogs: { tools: { tsc: 'npm:typescript@5', oxlint: '1', 'oxlint-tsgolint': '0.1' } } };
-	const [manager] = config.customManagers;
-	const { deps } = await extractPackageFile(JSON.stringify(manifest), 'package.json', manager);
-	assert.deepEqual(
-		deps.map((dep) => dep.packageName),
-		['typescript', 'oxlint', 'oxlint-tsgolint'],
-	);
-	for (const dep of deps) {
-		const input = { ...config, ...dep, manager: manager.customType };
-		assert.equal((await applyPackageRules(input)).enabled, false);
-		assert.notEqual((await applyPackageRules({ ...input, isVulnerabilityAlert: true })).enabled, false);
-		assert.notEqual((await applyPackageRules({ ...input, depType: 'other' })).enabled, false);
-	}
+	const config = await combine('effect-tsgo');
+	const alias = {
+		manager: 'bun',
+		depType: 'bun.catalog.tools',
+		depName: 'tsc',
+		packageName: 'typescript',
+	};
+	assert.equal((await lookup(config, 'typescript', alias)).enabled, false);
+	assert.notEqual((await lookup(config, 'typescript', { ...alias, isVulnerabilityAlert: true })).enabled, false);
+	assert.notEqual((await lookup(config, 'typescript', { ...alias, manager: 'custom.jsonata' })).enabled, false);
 });
 
 test('nice resolves relative components at the consumer ref and Beepboop at its own ref', async () => {
@@ -145,7 +140,7 @@ test('nice resolves relative components at the consumer ref and Beepboop at its 
 	const { config } = await resolveConfigPresets(consumer);
 	assert.deepEqual(config.customManagers, nice.customManagers);
 	assert.deepEqual(config.packageRules, nice.packageRules);
-	for (const name of ['actions-anchors', 'mise-annotations', 'dprint-plugins', 'bun-catalogs', 'toolchain-go']) {
+	for (const name of ['actions-anchors', 'mise-annotations', 'dprint-plugins', 'toolchain-go']) {
 		for (const manager of (await preset(name)).customManagers) {
 			assert.equal(nice.customManagers.filter((item) => item.matchStrings[0] === manager.matchStrings[0]).length, 1);
 		}
@@ -229,7 +224,7 @@ test('nice groups Wrangler with Workers by default and permits the Astro overrid
 	assert.equal(wrangler.minimumReleaseAge, null);
 	assert.ok(wrangler.addLabels.includes('dependencies: toolchain'));
 	assert.deepEqual(wrangler.schedule, ['* 7-9 * * *']);
-	const peer = await lookup(nice, 'workerd', { manager: 'jsonata', depType: 'bun.catalog' });
+	const peer = await lookup(nice, 'workerd', { manager: 'bun', depType: 'bun.catalog.default' });
 	assert.equal(peer.groupSlug, wrangler.groupSlug);
 	assert.deepEqual(peer.schedule, wrangler.schedule);
 	assert.equal(peer.minimumReleaseAge, '24 hours');
