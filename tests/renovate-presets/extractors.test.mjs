@@ -12,8 +12,8 @@ const load = (path) => import(pathToFileURL(join(renovateRoot, 'dist', path)).hr
 const { init } = await load('logger/index.js');
 await init();
 const { GlobalConfig } = await load('config/global.js');
+const { matchRegexOrGlob } = await load('util/string-match.js');
 const regex = await load('modules/manager/custom/regex/index.js');
-const jsonata = await load('modules/manager/custom/jsonata/index.js');
 const githubActions = await load('modules/manager/github-actions/index.js');
 const mise = await load('modules/manager/mise/index.js');
 const { doAutoReplace } = await load('workers/repository/update/branch/auto-replace.js');
@@ -172,6 +172,95 @@ it('tracks npm and WASM dprint plugins but never updates existing checksum suffi
 	);
 });
 
+it('discovers npm and WASM plugin updates in kprint TOML configs', async () => {
+	const managers = await config('dprint-plugins');
+	const content = [
+		'plugins = [',
+		'  "https://plugins.dprint.dev/kjanat/pwsh-0.2.0.wasm",',
+		'  "npm:@dprint/typescript@0.101.0",',
+		'  "npm:dprint-plugin-markup@0.28.0",',
+		']',
+		'[exec]',
+		'playWithFire = true',
+		'',
+	].join('\n');
+	const matching = (path) => managers.filter((manager) =>
+		manager.managerFilePatterns.some((pattern) => matchRegexOrGlob(path, pattern))
+	);
+
+	for (const path of [
+		'kprint.toml',
+		'.kprint.toml',
+		'website/.config/kprint.toml',
+		'configs/kprint.ci.toml',
+		'.config/dprint.toml',
+	]) {
+		const found = matching(path).flatMap((manager) => deps(regex.extractPackageFile(content, path, manager)));
+		assert.deepEqual(found.map(({ depName, currentValue }) => [depName, currentValue]), [
+			['@dprint/typescript', '0.101.0'],
+			['dprint-plugin-markup', '0.28.0'],
+			['kjanat/dprint-plugin-pwsh', '0.2.0'],
+		]);
+	}
+	assert.deepEqual(matching('Cargo.toml'), []);
+	assert.deepEqual(matching('kprint.schema.json'), []);
+	const npm = matching('kprint.toml').find((manager) => manager.datasourceTemplate === 'npm');
+	assert.ok(npm);
+	assert.equal(
+		await rewrite(npm, content, 'kprint.toml', regex, 0, { newValue: '0.102.0' }),
+		content.replace('@0.101.0', '@0.102.0'),
+	);
+});
+
+it('tracks the upstream WASM URLs used by OpenAuth without touching checksummed plugins', async () => {
+	const managers = await config('dprint-plugins');
+	const path = '.dprint.jsonc';
+	const plugins = [
+		'https://plugins.dprint.dev/json-0.23.0.wasm',
+		'https://plugins.dprint.dev/markdown-0.22.1.wasm',
+		'https://plugins.dprint.dev/biome-0.13.2.wasm',
+		'https://plugins.dprint.dev/sql-0.3.0.wasm',
+		'https://plugins.dprint.dev/g-plane/malva-v0.16.0.wasm',
+		'https://plugins.dprint.dev/g-plane/markup_fmt-v0.27.3.wasm',
+		'https://plugins.dprint.dev/g-plane/pretty_yaml-v0.6.0.wasm',
+		'https://plugins.dprint.dev/exec-0.7.3.json@' + sha,
+		'https://plugins.dprint.dev/json-0.23.0.wasm@' + sha,
+		'https://plugins.dprint.dev/g-plane/malva-v0.16.0.wasm@' + sha,
+	];
+	const content = JSON.stringify({ plugins });
+	const found = managers.flatMap(manager => deps(regex.extractPackageFile(content, path, manager)));
+	assert.deepEqual(found.map(dep => [dep.packageName, dep.currentValue]), [
+		['@dprint/json', '0.23.0'],
+		['@dprint/markdown', '0.22.1'],
+		['@dprint/biome', '0.13.2'],
+		['@dprint/sql', '0.3.0'],
+		['dprint-plugin-malva', '0.16.0'],
+		['dprint-plugin-markup', '0.27.3'],
+		['dprint-plugin-yaml', '0.6.0'],
+	]);
+	assert.ok(found.every(dep => dep.datasource === 'custom.dprint-wasm-latest'));
+	const malva = managers.find(manager => manager.depNameTemplate === 'g-plane/malva');
+	assert.ok(malva);
+	assert.equal(
+		await rewrite(malva, content, path, regex, 0, { newValue: '0.16.2', autoReplaceGlobalMatch: true }),
+		JSON.stringify({ plugins: plugins.map((url, index) => index === 4 ? url.replace('0.16.0', '0.16.2') : url) }),
+	);
+});
+
+it('takes only the npm latest tag and retains its real publication time', async () => {
+	const preset = JSON.parse(await readFile(new URL('../../configs/renovate/dprint-plugins.json', import.meta.url), 'utf8'));
+	const { getExpression } = await load('util/jsonata.js');
+	const transform = getExpression(preset.customDatasources['dprint-wasm-latest'].transformTemplates[0]);
+	assert.ok(!(transform instanceof Error));
+	const result = await transform.evaluate({
+		'dist-tags': { latest: '0.16.2', next: '0.17.0-beta.1' },
+		time: { '0.16.1': '2026-11-09T00:00:00Z', '0.16.2': '2026-12-08T07:51:46.132Z' },
+	});
+	assert.deepEqual(result.releases.map(({ version, releaseTimestamp }) => [version, releaseTimestamp]), [
+		['0.16.2', '2026-12-08T07:51:46.132Z'],
+	]);
+});
+
 it('tracks annotated mise aliases without changing native detections', async () => {
 	const [manager] = await config('mise-annotations');
 	const content = [
@@ -224,100 +313,43 @@ it('rewrites only the annotated mise version with global replacement enabled', a
 	}
 });
 
-it('reads Bun catalog versions and npm aliases without touching regular dependencies', async () => {
-	const [manager] = await config('bun-catalogs');
-	const content = JSON.stringify(
-		{
-			dependencies: { pretty: 'catalog:', lib: '^2.0.0' },
-			catalog: { pretty: 'npm:@example/pretty@^1.0.0', plain: '3.2.1' },
-		},
-		null,
-		'\t',
-	);
-	const found = deps(await jsonata.extractPackageFile(content, 'package.json', manager));
-	assert.deepEqual(
-		found.map(({ depName, packageName, currentValue }) => [depName, packageName, currentValue]),
-		[
-			['pretty', '@example/pretty', '^1.0.0'],
-			['plain', 'plain', '3.2.1'],
-		],
-	);
-	assert.equal(
-		await rewrite(manager, content, 'package.json', jsonata, 0, { newValue: '^1.1.0' }),
-		content.replace('npm:@example/pretty@^1.0.0', 'npm:@example/pretty@^1.1.0'),
-	);
-});
-
-it('extracts a catalog version once alongside the native Bun manager', async () => {
-	const [manager] = await config('bun-catalogs');
+it('uses native Bun catalog extraction and updates only the selected catalog', async () => {
 	const bun = await load('modules/manager/bun/index.js');
-	const content = JSON.stringify({
-		packageManager: 'bun@1.3.0',
-		catalog: { tool: '^1.0.0' },
-		devDependencies: { tool: 'catalog:' },
-	});
-	await writeFile(join(localDir, 'package.json'), content);
-	await writeFile(join(localDir, 'bun.lock'), '{}');
-	const native = await bun.extractAllPackageFiles({}, ['package.json', 'bun.lock']);
-	assert.equal(native.length, 1);
-	const custom = await jsonata.extractPackageFile(content, 'package.json', manager);
-	const versions = [...native[0].deps, ...custom.deps].filter(
-		(dep) => dep.depName === 'tool' && dep.currentValue === '^1.0.0',
-	);
-	assert.deepEqual(
-		versions.map((dep) => dep.depType),
-		['bun.catalog'],
-	);
-});
-
-it('routes equally named and versioned dependencies to their exact Bun catalog', async () => {
-	const [manager] = await config('bun-catalogs');
 	const document = {
-		dependencies: { lib: '^1.0.0', pretty: 'npm:@example/pretty@^1.0.0', ref: 'catalog:testing' },
-		catalog: { lib: '^1.0.0', ref: 'catalog:testing', none: '' },
-		catalogs: {
-			cloudflare: { lib: '^1.0.0', pretty: 'npm:@example/pretty@^1.0.0' },
-			worker: { lib: '^1.0.0', pretty: 'npm:@example/pretty@^1.0.0' },
-		},
+		packageManager: 'bun@1.3.0',
+		devDependencies: { pretty: 'catalog:tools', standalone: '^1.0.0' },
+		catalog: { lib: '^1.0.0' },
+		catalogs: { tools: { lib: '^1.0.0', pretty: 'npm:@example/pretty@^1.0.0' } },
 		workspaces: {
 			packages: ['packages/*'],
-			catalog: { workspaceLib: '^1.0.0' },
-			catalogs: { examples: { lib: '^1.0.0', invalid: 'npm:@example/pretty@catalog:testing' } },
+			catalogs: { examples: { lib: '^1.0.0' } },
 		},
 	};
-	const asText = (value) => JSON.stringify(value, null, '\t') + '\n';
-	const content = asText(document);
-	const found = deps(await jsonata.extractPackageFile(content, 'package.json', manager));
+	const fileContent = JSON.stringify(document, null, '\t') + '\n';
+	await writeFile(join(localDir, 'package.json'), fileContent);
+	await writeFile(join(localDir, 'bun.lock'), '{}');
+	const [native] = await bun.extractAllPackageFiles({}, ['package.json', 'bun.lock']);
+	const catalog = native.deps.filter(({ depType }) => depType?.startsWith('bun.catalog.'));
 	assert.deepEqual(
-		found.map(({ depName, packageName, currentValue }) => [depName, packageName, currentValue]),
+		catalog.map(({ depType, depName, currentValue }) => [depType, depName, currentValue]).sort(),
 		[
-			['lib', 'lib', '^1.0.0'],
-			['lib', 'lib', '^1.0.0'],
-			['pretty', '@example/pretty', '^1.0.0'],
-			['lib', 'lib', '^1.0.0'],
-			['pretty', '@example/pretty', '^1.0.0'],
-			['workspaceLib', 'workspaceLib', '^1.0.0'],
-			['lib', 'lib', '^1.0.0'],
+			['bun.catalog.default', 'lib', '^1.0.0'],
+			['bun.catalog.examples', 'lib', '^1.0.0'],
+			['bun.catalog.tools', 'lib', '^1.0.0'],
+			['bun.catalog.tools', 'pretty', '^1.0.0'],
 		],
 	);
-	for (const [index, path] of [
-		[0, ['catalog', 'lib']],
-		[1, ['catalogs', 'cloudflare', 'lib']],
-		[2, ['catalogs', 'cloudflare', 'pretty']],
-		[3, ['catalogs', 'worker', 'lib']],
-		[4, ['catalogs', 'worker', 'pretty']],
-		[5, ['workspaces', 'catalog', 'workspaceLib']],
-		[6, ['workspaces', 'catalogs', 'examples', 'lib']],
-	]) {
+	assert.equal(catalog.find(({ depName }) => depName === 'pretty').packageName, '@example/pretty');
+	for (const dep of catalog) {
 		const expected = structuredClone(document);
-		const leaf = path.at(-1);
-		const parent = path.slice(0, -1).reduce((value, key) => value[key], expected);
-		parent[leaf] = parent[leaf].replace('^1.0.0', '^1.1.0');
-		assert.equal(
-			await rewrite(manager, content, 'package.json', jsonata, index, { newValue: '^1.1.0' }),
-			asText(expected),
-			path.join('.'),
-		);
+		const target = {
+			'bun.catalog.default': expected.catalog,
+			'bun.catalog.examples': expected.workspaces.catalogs.examples,
+			'bun.catalog.tools': expected.catalogs.tools,
+		}[dep.depType];
+		target[dep.depName] = target[dep.depName].replace('^1.0.0', '^1.1.0');
+		const result = bun.updateDependency({ fileContent, upgrade: { ...dep, newValue: '^1.1.0' } });
+		assert.deepEqual(JSON.parse(result), expected, dep.depType + '/' + dep.depName);
 	}
 });
 

@@ -15,7 +15,7 @@ For a new repository, start with the recommended bundle:
 ```
 
 This repository uses `nice` itself. It discovers anchored GitHub Actions, annotated
-mise tools, dprint plugins and Bun catalogs. It inherits
+mise tools and dprint/Kprint plugins. Renovate’s Bun manager handles catalogs. The bundle inherits
 `github>kjanat/beepboop:actions` and applies the same rolling-`v1` policy to
 anchored Beepboop actions. Existing refs stay as written.
 
@@ -62,8 +62,7 @@ grouping first and narrower compatibility or safety rules last.
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `actions-anchors`  | Remote `uses: &anchor owner/repo@ref` declarations. Update the declaration, not `uses: *anchor`. Use the native manager for ordinary `uses:`. The template keeps refs in the consumer's pin policy. |
 | `mise-annotations` | Explicit `# renovate: datasource=… depName=…` on versions in root `mise.toml`, including inline tables and `[tools.<name>]` versions. Keep the actual backend in `[tool_alias]`.                    |
-| `dprint-plugins`   | npm plugins (including scopes) and kjanat's GitHub-release WASM plugins, in root and shared dprint configs. Checksummed references require a companion update and are not rewritten in isolation.   |
-| `bun-catalogs`     | Bun `catalog` and named `catalogs` at the root or inside `workspaces`, including npm aliases. This is for Renovate builds that do not already discover the same catalog entries.                    |
+| `dprint-plugins`   | npm and WASM plugins in dprint and Kprint configs. Checksummed references require a companion update and are not rewritten in isolation.   |
 
 Mise annotations apply in `[tools]` and on the `version` key of
 `[tools.name]` for simple tool names. Use one line for the annotated
@@ -86,10 +85,7 @@ with `matchManagers: ["mise"]`, the file and the exact native dependency
 name; disable only that one native entry. A shared preset cannot infer that
 a TOML comment on one line supersedes a dependency extracted by another
 manager. Likewise, remove overlapping local extractors when adopting a
-preset and verify both enabled managers when upgrading Renovate. If your build
-already extracts Bun catalogs natively, add
-`github>kjanat/kjanat//configs/renovate/bun-catalogs` to `ignorePresets` when
-using the GitHub-hosted bundle from its default branch.
+preset and verify both enabled managers when upgrading Renovate.
 
 The anchor matcher handles single-line declarations and skips commented-out
 examples. It is not a YAML parser: don't use a bare YAML-looking `uses: &…`
@@ -149,7 +145,8 @@ maintenance cadence by accident.
 A Bun catalog can serve both production and development dependencies. Renovate
 cannot infer that every catalog entry is a dev dependency from the version
 alone. To join catalog-based dev tools to the weekly PR, add an explicit
-repository rule matching `bun.catalog`, known dev-only package names and
+repository rule with `matchManagers: ["bun"]`, `matchDepTypes: ["/^bun\\.catalog\\./"]`,
+known dev-only package names and
 non-major updates, using `groupName: "Weekly dev dependencies"` and
 `groupSlug: "weekly-dev-dependencies"`. Keep production or compatibility-sensitive
 entries out of that list. Put `effect-tsgo` and specific compatibility groups

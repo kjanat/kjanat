@@ -4,8 +4,7 @@
 		{
 			"matchManagers": [
 				"bun",
-				"npm",
-				"custom.jsonata"
+				"npm"
 			],
 			"matchPackageNames": [
 				"typescript",
@@ -14,7 +13,7 @@
 			],
 			"enabled": false,
 			"matchJsonata": [
-				"$not(isVulnerabilityAlert = true) and (manager in [\"npm\", \"bun\"] or depType = \"bun.catalog\")"
+				"$not(isVulnerabilityAlert = true)"
 			]
 		},
 		{

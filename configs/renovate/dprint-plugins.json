@@ -4,8 +4,8 @@
 			"customType": "regex",
 			"description": "Track unchecksummed dprint npm plugins (including scoped packages)",
 			"managerFilePatterns": [
-				"/^\\.?dprint\\.jsonc?$/",
-				"/^configs\\/dprint\\..+\\.jsonc?$/"
+				"/(^|\\/)\\.?(?:dprint|kprint)\\.(?:toml|jsonc?)$/",
+				"/^configs\\/(?:dprint|kprint)\\..+\\.(?:toml|jsonc?)$/"
 			],
 			"matchStrings": [
 				"\"npm:(?<depName>(?:@[^/\"\\s]+\\/)?[^@/\"\\s]+)@(?<currentValue>[0-9][A-Za-z0-9.+_-]*)\""
@@ -16,8 +16,8 @@
 			"customType": "regex",
 			"description": "Track unchecksummed dprint WASM plugins released by kjanat",
 			"managerFilePatterns": [
-				"/^\\.?dprint\\.jsonc?$/",
-				"/^configs\\/dprint\\..+\\.jsonc?$/"
+				"/(^|\\/)\\.?(?:dprint|kprint)\\.(?:toml|jsonc?)$/",
+				"/^configs\\/(?:dprint|kprint)\\..+\\.(?:toml|jsonc?)$/"
 			],
 			"matchStrings": [
 				"\"https://plugins\\.dprint\\.dev/kjanat/(?<plugin>[a-z0-9-]+?)-v?(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.wasm\""
@@ -25,6 +25,75 @@
 			"depNameTemplate": "kjanat/dprint-plugin-{{{plugin}}}",
 			"datasourceTemplate": "github-releases",
 			"extractVersionTemplate": "^v?(?<version>.+)$"
+		},
+		{
+			"customType": "regex",
+			"description": "Track unchecksummed official dprint WASM URLs",
+			"managerFilePatterns": [
+				"/(^|\\/)\\.?(?:dprint|kprint)\\.(?:toml|jsonc?)$/",
+				"/^configs\\/(?:dprint|kprint)\\..+\\.(?:toml|jsonc?)$/"
+			],
+			"matchStrings": [
+				"\"https://plugins\\.dprint\\.dev/(?<plugin>json|markdown|biome|sql)-v?(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.wasm\""
+			],
+			"depNameTemplate": "dprint/dprint-plugin-{{{plugin}}}",
+			"packageNameTemplate": "@dprint/{{{plugin}}}",
+			"datasourceTemplate": "custom.dprint-wasm-latest",
+			"versioningTemplate": "semver"
+		},
+		{
+			"customType": "regex",
+			"description": "Track unchecksummed g-plane malva WASM URLs",
+			"managerFilePatterns": [
+				"/(^|\\/)\\.?(?:dprint|kprint)\\.(?:toml|jsonc?)$/",
+				"/^configs\\/(?:dprint|kprint)\\..+\\.(?:toml|jsonc?)$/"
+			],
+			"matchStrings": [
+				"\"https://plugins\\.dprint\\.dev/g-plane/malva-v?(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.wasm\""
+			],
+			"depNameTemplate": "g-plane/malva",
+			"packageNameTemplate": "dprint-plugin-malva",
+			"datasourceTemplate": "custom.dprint-wasm-latest",
+			"versioningTemplate": "semver"
+		},
+		{
+			"customType": "regex",
+			"description": "Track unchecksummed g-plane markup_fmt WASM URLs",
+			"managerFilePatterns": [
+				"/(^|\\/)\\.?(?:dprint|kprint)\\.(?:toml|jsonc?)$/",
+				"/^configs\\/(?:dprint|kprint)\\..+\\.(?:toml|jsonc?)$/"
+			],
+			"matchStrings": [
+				"\"https://plugins\\.dprint\\.dev/g-plane/markup_fmt-v?(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.wasm\""
+			],
+			"depNameTemplate": "g-plane/markup_fmt",
+			"packageNameTemplate": "dprint-plugin-markup",
+			"datasourceTemplate": "custom.dprint-wasm-latest",
+			"versioningTemplate": "semver"
+		},
+		{
+			"customType": "regex",
+			"description": "Track unchecksummed g-plane pretty_yaml WASM URLs",
+			"managerFilePatterns": [
+				"/(^|\\/)\\.?(?:dprint|kprint)\\.(?:toml|jsonc?)$/",
+				"/^configs\\/(?:dprint|kprint)\\..+\\.(?:toml|jsonc?)$/"
+			],
+			"matchStrings": [
+				"\"https://plugins\\.dprint\\.dev/g-plane/pretty_yaml-v?(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.wasm\""
+			],
+			"depNameTemplate": "g-plane/pretty_yaml",
+			"packageNameTemplate": "dprint-plugin-yaml",
+			"datasourceTemplate": "custom.dprint-wasm-latest",
+			"versioningTemplate": "semver"
 		}
-	]
+	],
+	"customDatasources": {
+		"dprint-wasm-latest": {
+			"defaultRegistryUrlTemplate": "https://registry.npmjs.org/{{{packageName}}}",
+			"format": "json",
+			"transformTemplates": [
+				"($latest := `dist-tags`.latest; {\"releases\": $latest ? [{\"version\": $latest, \"releaseTimestamp\": $lookup(time, $latest)}] : []})"
+			]
+		}
+	}
 }
