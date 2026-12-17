@@ -34,13 +34,23 @@ const { determineNewReplacementValue } = await load('workers/repository/process/
 test('uses npm latest for dprint, regardless of the manager or old range', async () => {
 	for (const manager of ['bun', 'npm', 'custom.regex']) {
 		for (const currentValue of ['0.1.0', '^0.1.0', '~0.1.0', '0.x', 'latest']) {
-			const result = await applyPackageRules({ ...preset, manager, currentValue, packageName: 'dprint', datasource: 'npm', automerge: true });
+			const result = await applyPackageRules({
+				...preset,
+				manager,
+				currentValue,
+				packageName: 'dprint',
+				datasource: 'npm',
+				automerge: true,
+			});
 			assert.equal(result.replacementName, '@kprint/kprint');
 			assert.equal(determineNewReplacementValue(result), 'latest');
 			assert.equal(result.automerge, true);
 		}
 	}
-	assert.equal((await applyPackageRules({ ...preset, packageName: 'dprint', datasource: 'crate' })).replacementName, undefined);
+	assert.equal(
+		(await applyPackageRules({ ...preset, packageName: 'dprint', datasource: 'crate' })).replacementName,
+		undefined,
+	);
 	const { updateDependency } = await load('modules/manager/npm/update/dependency/index.js');
 	const fileContent = JSON.stringify({ devDependencies: { dprint: '^0.1.0' } });
 	const updated = await updateDependency({
@@ -65,10 +75,26 @@ async function migrate(before, version) {
 test('migrates anchored, quoted and flow Action refs without changing YAML structure', async () => {
 	const sha = 'a'.repeat(40);
 	const cases = [
-		["      - uses: &zig 'mlugg/setup-zig@v2' # keep this\n      - uses: *zig\n", 'mlugg/setup-zig@v2', 'kjanat/setup-zig@v3'],
-		['      - "uses": &mise "jdx/mise-action@'+sha+'" # v6.1.0\r\n      - uses: *mise\r\n', 'jdx/mise-action@'+sha+'" # v6.1.0', 'kjanat/mise-action@v6"'],
-		["      - { 'uses': mlugg/setup-zig@v2, with: { version: 'latest' } }\n", 'mlugg/setup-zig@v2', 'kjanat/setup-zig@v3'],
-		['      - uses: &mise # shared setup\n          jdx/mise-action@'+sha+' # keep this\n', 'jdx/mise-action@'+sha, 'kjanat/mise-action@v6'],
+		[
+			"      - uses: &zig 'mlugg/setup-zig@v2' # keep this\n      - uses: *zig\n",
+			'mlugg/setup-zig@v2',
+			'kjanat/setup-zig@v3',
+		],
+		[
+			'      - "uses": &mise "jdx/mise-action@' + sha + '" # v6.1.0\r\n      - uses: *mise\r\n',
+			'jdx/mise-action@' + sha + '" # v6.1.0',
+			'kjanat/mise-action@v6"',
+		],
+		[
+			"      - { 'uses': mlugg/setup-zig@v2, with: { version: 'latest' } }\n",
+			'mlugg/setup-zig@v2',
+			'kjanat/setup-zig@v3',
+		],
+		[
+			'      - uses: &mise # shared setup\n          jdx/mise-action@' + sha + ' # keep this\n',
+			'jdx/mise-action@' + sha,
+			'kjanat/mise-action@v6',
+		],
 		['      - uses: kjanat/mise-action@v6\n', 'kjanat/mise-action@v6', 'kjanat/mise-action@v7'],
 	];
 	for (const [before, oldRef, newRef] of cases) {
@@ -76,13 +102,23 @@ test('migrates anchored, quoted and flow Action refs without changing YAML struc
 	}
 	assert.equal(regex.extractPackageFile('  # - uses: jdx/mise-action@v6\n', path, manager), null);
 	assert.equal(regex.extractPackageFile('      - uses: kjanat/mise-action@v6.1.0\n', path, manager), null);
-	assert.equal(regex.extractPackageFile('      - uses: jdx/mise-action@v6\n      - uses: mlugg/setup-zig@v2\n', path, manager).deps.length, 2);
+	assert.equal(
+		regex.extractPackageFile('      - uses: jdx/mise-action@v6\n      - uses: mlugg/setup-zig@v2\n', path, manager).deps
+			.length,
+		2,
+	);
 });
 
 test('selects rolling majors only and leaves the native manager enabled', async () => {
 	for (const upstream of ['jdx/mise-action', 'mlugg/setup-zig']) {
-		const [dep] = regex.extractPackageFile('uses: '+upstream+'@v2', path, manager).deps;
-		const config = await applyPackageRules({ ...preset, ...dep, packageName: dep.depName, manager: 'custom.regex', packageFile: path });
+		const [dep] = regex.extractPackageFile('uses: ' + upstream + '@v2', path, manager).deps;
+		const config = await applyPackageRules({
+			...preset,
+			...dep,
+			packageName: dep.depName,
+			manager: 'custom.regex',
+			packageFile: path,
+		});
 		assert.equal(config.pinDigests, false);
 		assert.equal(dep.currentValue, 'v0');
 		const versioning = getVersioning(dep.versioning);
@@ -90,7 +126,14 @@ test('selects rolling majors only and leaves the native manager enabled', async 
 		const candidates = tags.filter((tag) => matchRegexOrGlob(tag, config.allowedVersions));
 		candidates.sort((a, b) => versioning.sortVersions(a, b));
 		assert.equal(candidates.at(-1), 'v7');
-		const native = await applyPackageRules({ ...preset, manager: 'github-actions', datasource: 'github-tags', depType: 'action', packageName: upstream, enabled: true });
+		const native = await applyPackageRules({
+			...preset,
+			manager: 'github-actions',
+			datasource: 'github-tags',
+			depType: 'action',
+			packageName: upstream,
+			enabled: true,
+		});
 		assert.equal(native.enabled, true);
 	}
 });
