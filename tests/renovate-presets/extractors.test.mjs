@@ -338,25 +338,37 @@ it('reads Bun catalog versions and npm aliases without touching regular dependen
 	);
 });
 
-it('extracts a catalog version once alongside the native Bun manager', async () => {
-	const [manager] = await config('bun-catalogs');
+it('updates each root npm catalog entry once alongside the native Bun manager', async () => {
+	const preset = JSON.parse(await readFile(new URL('../../configs/renovate/bun-catalogs.json', import.meta.url), 'utf8'));
+	const [manager] = preset.customManagers;
 	const bun = await load('modules/manager/bun/index.js');
+	const { applyPackageRules } = await load('util/package-rules/index.js');
 	const content = JSON.stringify({
 		packageManager: 'bun@1.3.0',
 		catalog: { tool: '^1.0.0' },
-		devDependencies: { tool: 'catalog:' },
+		catalogs: { testing: { tool: '^2.0.0' } },
+		devDependencies: { tool: 'catalog:', independent: '^3.0.0' },
 	});
 	await writeFile(join(localDir, 'package.json'), content);
 	await writeFile(join(localDir, 'bun.lock'), '{}');
 	const native = await bun.extractAllPackageFiles({}, ['package.json', 'bun.lock']);
 	assert.equal(native.length, 1);
 	const custom = await jsonata.extractPackageFile(content, 'package.json', manager);
-	const versions = [...native[0].deps, ...custom.deps].filter(
-		(dep) => dep.depName === 'tool' && dep.currentValue === '^1.0.0',
-	);
+	const apply = (dep, manager, packageFile = 'package.json') =>
+		applyPackageRules({ ...preset, ...dep, manager, packageFile });
+	const entries = await Promise.all([
+		...native[0].deps.map((dep) => apply(dep, 'bun')),
+		...custom.deps.map((dep) => apply(dep, 'custom.jsonata')),
+	]);
 	assert.deepEqual(
-		versions.map((dep) => dep.depType),
-		['bun.catalog'],
+		entries.filter((dep) => dep.enabled !== false && dep.depName === 'tool' && /^\\^[12]/.test(dep.currentValue))
+			.map(({ depType, currentValue }) => [depType, currentValue]),
+		[['bun.catalog', '^1.0.0'], ['bun.catalog', '^2.0.0']],
+	);
+	assert.notEqual(entries.find((dep) => dep.depName === 'independent').enabled, false);
+	assert.notEqual(
+		(await apply({ depType: 'bun.catalog.default', datasource: 'npm' }, 'bun', 'nested/package.json')).enabled,
+		false,
 	);
 });
 

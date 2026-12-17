@@ -13,5 +13,23 @@
 			"datasourceTemplate": "npm",
 			"depTypeTemplate": "bun.catalog"
 		}
+	],
+	"packageRules": [
+		{
+			"description": "Keep the shared Bun catalog manager as the sole updater for root npm catalog entries.",
+			"matchManagers": [
+				"bun"
+			],
+			"matchFileNames": [
+				"package.json"
+			],
+			"matchDepTypes": [
+				"/^bun\\.catalog\\./"
+			],
+			"matchDatasources": [
+				"npm"
+			],
+			"enabled": false
+		}
 	]
 }
