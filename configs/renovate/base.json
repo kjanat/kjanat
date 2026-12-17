@@ -1,8 +1,18 @@
 {
 	"description": "Label dependency and toolchain updates and ignore routine GitHub automation commits.",
 	"extends": [
-		"config:recommended"
+		"config:recommended",
+		"abandonments:recommended"
 	],
+	"dependencyDashboard": {
+		"autoclose": true,
+		"header": "## 🛰️ Dependency Control Room\n\n[Open dependency PRs](https://github.com/{{repository}}/pulls?q=is%3Apr+is%3Aopen+label%3Adependencies) · [Actions](https://github.com/{{repository}}/actions) · [Dependency graph](https://github.com/{{repository}}/network/dependencies)\n\n> **Queue controls** · Tick an item to approve, retry, or request it now. Updates that need approval wait for your tick. Other updates follow their schedule.",
+		"groupByBaseBranch": true,
+		"customize": {
+			"repoProblemsHeader": "**⚠️ Needs a look** · Config and lookup problems that may be holding updates back."
+		},
+		"footer": "**Renovate** · [Shared defaults](https://github.com/kjanat/kjanat/blob/master/configs/renovate/base.json) · [Dashboard controls](https://docs.renovatebot.com/key-concepts/dashboard/)"
+	},
 	"gitIgnoredAuthors": [
 		"41898282+github-actions[bot]@users.noreply.github.com",
 		"github-actions[bot]@users.noreply.github.com",
@@ -14,6 +24,33 @@
 	"packageRules": [
 		{
 			"matchDepTypes": [
+				"dependencies",
+				"optionalDependencies",
+				"peerDependencies",
+				"project.dependencies",
+				"project.optional-dependencies"
+			],
+			"dependencyDashboardCategory": "02 · 📦 Runtime"
+		},
+		{
+			"matchDepTypes": [
+				"devDependencies",
+				"dev-dependencies",
+				"dev-dependency",
+				"build-dependencies",
+				"build-dependency",
+				"dependency-groups"
+			],
+			"dependencyDashboardCategory": "03 · 🧪 Dev & Build"
+		},
+		{
+			"matchManagers": [
+				"github-actions"
+			],
+			"dependencyDashboardCategory": "01 · 🛠 CI & Toolchain"
+		},
+		{
+			"matchDepTypes": [
 				"packageManager",
 				"devEngines.runtime",
 				"devEngines.packageManager",
@@ -22,7 +59,8 @@
 			],
 			"addLabels": [
 				"dependencies: toolchain"
-			]
+			],
+			"dependencyDashboardCategory": "01 · 🛠 CI & Toolchain"
 		},
 		{
 			"matchPackageNames": [
@@ -88,7 +126,8 @@
 			],
 			"addLabels": [
 				"dependencies: toolchain"
-			]
+			],
+			"dependencyDashboardCategory": "01 · 🛠 CI & Toolchain"
 		},
 		{
 			"description": "Throttle Wrangler branch creation without delaying releases.",
