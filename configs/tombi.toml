@@ -61,7 +61,7 @@ catalog = {
 
 # Rust / Cargo
 [[schemas]]
-toml-version = "v1.0.0"
+toml-version = "v1.1.0"
 path         = "https://www.schemastore.org/cargo.json"
 include      = ["Cargo.toml", "**/Cargo.toml"]
 lint.rules   = {
