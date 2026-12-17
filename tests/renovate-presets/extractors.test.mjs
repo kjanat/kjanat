@@ -12,6 +12,7 @@ const load = (path) => import(pathToFileURL(join(renovateRoot, 'dist', path)).hr
 const { init } = await load('logger/index.js');
 await init();
 const { GlobalConfig } = await load('config/global.js');
+const { matchRegexOrGlob } = await load('util/string-match.js');
 const regex = await load('modules/manager/custom/regex/index.js');
 const jsonata = await load('modules/manager/custom/jsonata/index.js');
 const githubActions = await load('modules/manager/github-actions/index.js');
@@ -169,6 +170,46 @@ it('tracks npm and WASM dprint plugins but never updates existing checksum suffi
 			['unscoped', '1.2.3'],
 			['kjanat/dprint-plugin-svg', '0.4.1'],
 		],
+	);
+});
+
+it('discovers npm and WASM plugin updates in kprint TOML configs', async () => {
+	const managers = await config('dprint-plugins');
+	const content = [
+		'plugins = [',
+		'  "https://plugins.dprint.dev/kjanat/pwsh-0.2.0.wasm",',
+		'  "npm:@dprint/typescript@0.101.0",',
+		'  "npm:dprint-plugin-markup@0.28.0",',
+		']',
+		'[exec]',
+		'playWithFire = true',
+		'',
+	].join('\n');
+	const matching = (path) => managers.filter((manager) =>
+		manager.managerFilePatterns.some((pattern) => matchRegexOrGlob(path, pattern))
+	);
+
+	for (const path of [
+		'kprint.toml',
+		'.kprint.toml',
+		'website/.config/kprint.toml',
+		'configs/kprint.ci.toml',
+		'.config/dprint.toml',
+	]) {
+		const found = matching(path).flatMap((manager) => deps(regex.extractPackageFile(content, path, manager)));
+		assert.deepEqual(found.map(({ depName, currentValue }) => [depName, currentValue]), [
+			['@dprint/typescript', '0.101.0'],
+			['dprint-plugin-markup', '0.28.0'],
+			['kjanat/dprint-plugin-pwsh', '0.2.0'],
+		]);
+	}
+	assert.deepEqual(matching('Cargo.toml'), []);
+	assert.deepEqual(matching('kprint.schema.json'), []);
+	const npm = matching('kprint.toml').find((manager) => manager.datasourceTemplate === 'npm');
+	assert.ok(npm);
+	assert.equal(
+		await rewrite(npm, content, 'kprint.toml', regex, 0, { newValue: '0.102.0' }),
+		content.replace('@0.101.0', '@0.102.0'),
 	);
 });
 

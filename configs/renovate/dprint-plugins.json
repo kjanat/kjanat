@@ -4,8 +4,8 @@
 			"customType": "regex",
 			"description": "Track unchecksummed dprint npm plugins (including scoped packages)",
 			"managerFilePatterns": [
-				"/^\\.?dprint\\.jsonc?$/",
-				"/^configs\\/dprint\\..+\\.jsonc?$/"
+				"/(^|\\/)\\.?(?:dprint|kprint)\\.(?:toml|jsonc?)$/",
+				"/^configs\\/(?:dprint|kprint)\\..+\\.(?:toml|jsonc?)$/"
 			],
 			"matchStrings": [
 				"\"npm:(?<depName>(?:@[^/\"\\s]+\\/)?[^@/\"\\s]+)@(?<currentValue>[0-9][A-Za-z0-9.+_-]*)\""
@@ -16,8 +16,8 @@
 			"customType": "regex",
 			"description": "Track unchecksummed dprint WASM plugins released by kjanat",
 			"managerFilePatterns": [
-				"/^\\.?dprint\\.jsonc?$/",
-				"/^configs\\/dprint\\..+\\.jsonc?$/"
+				"/(^|\\/)\\.?(?:dprint|kprint)\\.(?:toml|jsonc?)$/",
+				"/^configs\\/(?:dprint|kprint)\\..+\\.(?:toml|jsonc?)$/"
 			],
 			"matchStrings": [
 				"\"https://plugins\\.dprint\\.dev/kjanat/(?<plugin>[a-z0-9-]+?)-v?(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.wasm\""
@@ -30,8 +30,8 @@
 			"customType": "regex",
 			"description": "Track unchecksummed official dprint WASM URLs",
 			"managerFilePatterns": [
-				"/^\\.?dprint\\.jsonc?$/",
-				"/^configs\\/dprint\\..+\\.jsonc?$/"
+				"/(^|\\/)\\.?(?:dprint|kprint)\\.(?:toml|jsonc?)$/",
+				"/^configs\\/(?:dprint|kprint)\\..+\\.(?:toml|jsonc?)$/"
 			],
 			"matchStrings": [
 				"\"https://plugins\\.dprint\\.dev/(?<plugin>json|markdown|biome|sql)-v?(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.wasm\""
@@ -45,8 +45,8 @@
 			"customType": "regex",
 			"description": "Track unchecksummed g-plane malva WASM URLs",
 			"managerFilePatterns": [
-				"/^\\.?dprint\\.jsonc?$/",
-				"/^configs\\/dprint\\..+\\.jsonc?$/"
+				"/(^|\\/)\\.?(?:dprint|kprint)\\.(?:toml|jsonc?)$/",
+				"/^configs\\/(?:dprint|kprint)\\..+\\.(?:toml|jsonc?)$/"
 			],
 			"matchStrings": [
 				"\"https://plugins\\.dprint\\.dev/g-plane/malva-v?(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.wasm\""
@@ -60,8 +60,8 @@
 			"customType": "regex",
 			"description": "Track unchecksummed g-plane markup_fmt WASM URLs",
 			"managerFilePatterns": [
-				"/^\\.?dprint\\.jsonc?$/",
-				"/^configs\\/dprint\\..+\\.jsonc?$/"
+				"/(^|\\/)\\.?(?:dprint|kprint)\\.(?:toml|jsonc?)$/",
+				"/^configs\\/(?:dprint|kprint)\\..+\\.(?:toml|jsonc?)$/"
 			],
 			"matchStrings": [
 				"\"https://plugins\\.dprint\\.dev/g-plane/markup_fmt-v?(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.wasm\""
@@ -75,8 +75,8 @@
 			"customType": "regex",
 			"description": "Track unchecksummed g-plane pretty_yaml WASM URLs",
 			"managerFilePatterns": [
-				"/^\\.?dprint\\.jsonc?$/",
-				"/^configs\\/dprint\\..+\\.jsonc?$/"
+				"/(^|\\/)\\.?(?:dprint|kprint)\\.(?:toml|jsonc?)$/",
+				"/^configs\\/(?:dprint|kprint)\\..+\\.(?:toml|jsonc?)$/"
 			],
 			"matchStrings": [
 				"\"https://plugins\\.dprint\\.dev/g-plane/pretty_yaml-v?(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.wasm\""
