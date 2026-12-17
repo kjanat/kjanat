@@ -2,7 +2,8 @@
 	"description": "Label dependency and toolchain updates and ignore routine GitHub automation commits.",
 	"extends": [
 		"config:recommended",
-		"abandonments:recommended"
+		"abandonments:recommended",
+		"./replacements"
 	],
 	"dependencyDashboard": {
 		"autoclose": true,

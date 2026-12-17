@@ -1,0 +1,49 @@
+{
+	"description": "Propose approved npm and GitHub Action replacements.",
+	"customManagers": [
+		{
+			"customType": "regex",
+			"description": "Migrate Setup Zig and mise-action to kjanat rolling major tags.",
+			"managerFilePatterns": [
+				"/(^|\\/)(?:workflow-templates|\\.github\\/(?:workflows|actions))\\/.+\\.ya?ml$/",
+				"/(^|\\/)action\\.ya?ml$/"
+			],
+			"matchStrings": [
+				"(?:^|\\r?\\n)[ \\t]*(?:-[ \\t]+)?(?:\\{[ \\t]*)?(?:uses|\"uses\"|'uses')[ \\t]*:[ \\t]*(?:&[\\w-]+(?:[ \\t]*(?:#[^\\r\\n]*)?\\r?\\n[ \\t]+|[ \\t]+))?[^\\r\\n]+",
+				"^[\\r\\n]*[ \\t]*(?:-[ \\t]+)?(?:\\{[ \\t]*)?(?:uses|\"uses\"|'uses')[ \\t]*:[ \\t]*(?:&[\\w-]+(?:[ \\t]*(?:#[^\\r\\n]*)?\\r?\\n[ \\t]+|[ \\t]+))?[\"']?(?:(?<upstream>mlugg/setup-zig|jdx/mise-action)@[^\\s\"'},]+|(?<target>kjanat/(?:setup-zig|mise-action))@(?<currentValue>v[1-9][0-9]*))[\"']?(?:[ \\t]*[,}][^\\r\\n]*|[ \\t]+#[^\\r\\n]*)?[ \\t]*$"
+			],
+			"depNameTemplate": "{{#if upstream}}{{{replace '^[^/]+/' 'kjanat/' upstream}}}{{else}}{{{target}}}{{/if}}",
+			"datasourceTemplate": "github-tags",
+			"versioningTemplate": "regex:^v(?<major>\\d+)$",
+			"currentValueTemplate": "{{#if upstream}}v0{{else}}{{{currentValue}}}{{/if}}",
+			"autoReplaceStringTemplate": "{{{replace '(?:mlugg/setup-zig|jdx/mise-action|kjanat/(?:setup-zig|mise-action))@[^\\s\\x22\\x27},]+[\\s\\S]*$' '' replaceString}}}{{{depName}}}@{{{newValue}}}{{{replace '^[\\s\\S]*?(?:mlugg/setup-zig|jdx/mise-action|kjanat/(?:setup-zig|mise-action))@[^\\s\\x22\\x27},]+' '' (replace '[ \\t]+#[ \\t]+v?[0-9]+(?:\\.[0-9]+){0,2}[ \\t]*(\\r?\\n)?$' '$1' replaceString)}}}",
+			"matchStringsStrategy": "recursive"
+		}
+	],
+	"packageRules": [
+		{
+			"matchDatasources": [
+				"npm"
+			],
+			"matchPackageNames": [
+				"dprint"
+			],
+			"replacementName": "@kprint/kprint",
+			"replacementVersion": "latest",
+			"versioning": "loose"
+		},
+		{
+			"matchDatasources": [
+				"github-tags",
+				"github-digest"
+			],
+			"matchPackageNames": [
+				"kjanat/setup-zig",
+				"kjanat/mise-action"
+			],
+			"matchCurrentValue": "/^(?:v0|v[1-9][0-9]*)$/",
+			"allowedVersions": "/^v[1-9][0-9]*$/",
+			"pinDigests": false
+		}
+	]
+}
