@@ -361,7 +361,7 @@ it('updates each root npm catalog entry once alongside the native Bun manager', 
 		...custom.deps.map((dep) => apply(dep, 'custom.jsonata')),
 	]);
 	assert.deepEqual(
-		entries.filter((dep) => dep.enabled !== false && dep.depName === 'tool' && /^\\^[12]/.test(dep.currentValue))
+		entries.filter((dep) => dep.enabled !== false && dep.depName === 'tool' && ['^1.0.0', '^2.0.0'].includes(dep.currentValue))
 			.map(({ depType, currentValue }) => [depType, currentValue]),
 		[['bun.catalog', '^1.0.0'], ['bun.catalog', '^2.0.0']],
 	);
