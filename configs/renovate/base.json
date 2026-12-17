@@ -6,7 +6,7 @@
 	],
 	"dependencyDashboard": {
 		"autoclose": true,
-		"header": "## 🛰️ Dependency Control Room\n\n[Open dependency PRs](https://github.com/{{repository}}/pulls?q=is%3Apr+is%3Aopen+label%3Adependencies) · [Actions](https://github.com/{{repository}}/actions) · [Dependency graph](https://github.com/{{repository}}/network/dependencies)\n\n> **Queue controls** · Tick an item to approve, retry, or request it now. Unticked items follow the normal schedule.",
+		"header": "## 🛰️ Dependency Control Room\n\n[Open dependency PRs](https://github.com/{{repository}}/pulls?q=is%3Apr+is%3Aopen+label%3Adependencies) · [Actions](https://github.com/{{repository}}/actions) · [Dependency graph](https://github.com/{{repository}}/network/dependencies)\n\n> **Queue controls** · Tick an item to approve, retry, or request it now. Updates that need approval wait for your tick. Other updates follow their schedule.",
 		"groupByBaseBranch": true,
 		"customize": {
 			"repoProblemsHeader": "**⚠️ Needs a look** · Config and lookup problems that may be holding updates back."
