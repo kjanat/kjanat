@@ -62,7 +62,7 @@ grouping first and narrower compatibility or safety rules last.
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `actions-anchors`  | Remote `uses: &anchor owner/repo@ref` declarations. Update the declaration, not `uses: *anchor`. Use the native manager for ordinary `uses:`. The template keeps refs in the consumer's pin policy. |
 | `mise-annotations` | Explicit `# renovate: datasource=… depName=…` on versions in root `mise.toml`, including inline tables and `[tools.<name>]` versions. Keep the actual backend in `[tool_alias]`.                    |
-| `dprint-plugins`   | npm and WASM plugins in dprint and Kprint configs. Checksummed references require a companion update and are not rewritten in isolation.   |
+| `dprint-plugins`   | npm and WASM plugins in dprint and Kprint configs. Checksummed references require a companion update and are not rewritten in isolation.                                                            |
 
 Mise annotations apply in `[tools]` and on the `version` key of
 `[tools.name]` for simple tool names. Use one line for the annotated
