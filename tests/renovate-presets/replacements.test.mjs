@@ -29,27 +29,32 @@ after(async () => {
 	await rm(localDir, { recursive: true, force: true });
 });
 
-test('matches the dprint npm package independent of package manager', async () => {
+const { determineNewReplacementValue } = await load('workers/repository/process/lookup/utils.js');
+
+test('uses npm latest for dprint, regardless of the manager or old range', async () => {
 	for (const manager of ['bun', 'npm', 'custom.regex']) {
-		const result = await applyPackageRules({ ...preset, manager, packageName: 'dprint', datasource: 'npm' });
-		assert.equal(result.replacementName, '@kprint/kprint');
-		assert.equal(result.automerge, false);
+		for (const currentValue of ['0.1.0', '^0.1.0', '~0.1.0', '0.x', 'latest']) {
+			const result = await applyPackageRules({ ...preset, manager, currentValue, packageName: 'dprint', datasource: 'npm', automerge: true });
+			assert.equal(result.replacementName, '@kprint/kprint');
+			assert.equal(determineNewReplacementValue(result), 'latest');
+			assert.equal(result.automerge, true);
+		}
 	}
-	for (const input of [
-		{ packageName: 'dprint', datasource: 'crate' },
-		{ packageName: '@dprint/formatter', datasource: 'npm' },
-	]) {
-		assert.equal((await applyPackageRules({ ...preset, ...input })).replacementName, undefined);
-	}
+	assert.equal((await applyPackageRules({ ...preset, packageName: 'dprint', datasource: 'crate' })).replacementName, undefined);
+	const { updateDependency } = await load('modules/manager/npm/update/dependency/index.js');
+	const fileContent = JSON.stringify({ devDependencies: { dprint: '^0.1.0' } });
+	const updated = await updateDependency({
+		fileContent,
+		upgrade: { depName: 'dprint', depType: 'devDependencies', newName: '@kprint/kprint', newValue: 'latest' },
+	});
+	assert.deepEqual(JSON.parse(updated), { devDependencies: { '@kprint/kprint': 'latest' } });
 });
 
-async function migrate(manager, before, version) {
+const [manager] = preset.customManagers;
+async function migrate(before, version) {
 	const extracted = regex.extractPackageFile(before, path, manager);
-	assert.equal(extracted.deps.length, 1);
-	const dep = extracted.deps[0];
-	const config = await applyPackageRules({ ...preset, ...dep, manager: 'custom.regex', packageFile: path });
-	assert.equal(config.pinDigests, false);
-	assert.equal(config.automerge, false);
+	assert.equal(extracted?.deps.length, 1);
+	const [dep] = extracted.deps;
 	return doAutoReplace(
 		{ ...extracted, ...dep, manager: 'regex', packageFile: path, depIndex: 0, newValue: version },
 		before,
@@ -57,46 +62,35 @@ async function migrate(manager, before, version) {
 	);
 }
 
-test('replaces Zig tags and mise SHA pins without changing YAML anchors or comments', async () => {
-	const [zig, mise] = preset.customManagers;
+test('migrates anchored, quoted and flow Action refs without changing YAML structure', async () => {
 	const sha = 'a'.repeat(40);
-	const anchored = "      - uses: &zig 'mlugg/setup-zig@v2' # keep this" + '\n      - uses: *zig\n';
-	assert.equal(await migrate(zig, anchored, 'v3.1.2'), anchored.replace('mlugg/setup-zig@v2', 'kjanat/setup-zig@v3.1.2'));
-	const pinned = '      - uses: &mise "jdx/mise-action@' + sha + '" # v6.1.0\r\n      - uses: *mise\r\n';
-	assert.equal(
-		await migrate(mise, pinned, 'v6'),
-		'      - uses: &mise "kjanat/mise-action@v6"\r\n      - uses: *mise\r\n',
-	);
-	const split = '      - uses: &mise # shared setup\n          jdx/mise-action@' + sha + ' # keep this\n';
-	assert.equal(
-		await migrate(mise, split, 'v7'),
-		split.replace('jdx/mise-action@' + sha, 'kjanat/mise-action@v7'),
-	);
-	assert.equal(regex.extractPackageFile('  # - uses: jdx/mise-action@v6\n', path, mise), null);
-	const rolling = '      - uses: kjanat/mise-action@v6\n';
-	assert.equal(await migrate(mise, rolling, 'v7'), rolling.replace('@v6', '@v7'));
-	assert.equal(regex.extractPackageFile('      - uses: kjanat/mise-action@v6.1.0\n', path, mise), null);
+	const cases = [
+		["      - uses: &zig 'mlugg/setup-zig@v2' # keep this\n      - uses: *zig\n", 'mlugg/setup-zig@v2', 'kjanat/setup-zig@v3'],
+		['      - "uses": &mise "jdx/mise-action@'+sha+'" # v6.1.0\r\n      - uses: *mise\r\n', 'jdx/mise-action@'+sha+'" # v6.1.0', 'kjanat/mise-action@v6"'],
+		["      - { 'uses': mlugg/setup-zig@v2, with: { version: 'latest' } }\n", 'mlugg/setup-zig@v2', 'kjanat/setup-zig@v3'],
+		['      - uses: &mise # shared setup\n          jdx/mise-action@'+sha+' # keep this\n', 'jdx/mise-action@'+sha, 'kjanat/mise-action@v6'],
+		['      - uses: kjanat/mise-action@v6\n', 'kjanat/mise-action@v6', 'kjanat/mise-action@v7'],
+	];
+	for (const [before, oldRef, newRef] of cases) {
+		assert.equal(await migrate(before, newRef.match(/@([^"]+)/)[1]), before.replace(oldRef, newRef));
+	}
+	assert.equal(regex.extractPackageFile('  # - uses: jdx/mise-action@v6\n', path, manager), null);
+	assert.equal(regex.extractPackageFile('      - uses: kjanat/mise-action@v6.1.0\n', path, manager), null);
+	assert.equal(regex.extractPackageFile('      - uses: jdx/mise-action@v6\n      - uses: mlugg/setup-zig@v2\n', path, manager).deps.length, 2);
 });
 
-test('selects the latest rolling mise major instead of point releases', async () => {
-	const [, manager] = preset.customManagers;
-	const [dep] = regex.extractPackageFile('uses: jdx/mise-action@v6', path, manager).deps;
-	const config = await applyPackageRules({ ...preset, ...dep, manager: 'custom.regex', packageFile: path });
-	const versioning = getVersioning(dep.versioning);
-	const tags = ['v6', 'v6.9.0', 'v7', 'v7.1.0', 'v8.0.0', 'v9-rc.1'];
-	const candidates = tags.filter((tag) => matchRegexOrGlob(tag, config.allowedVersions));
-	candidates.sort((a, b) => versioning.sortVersions(a, b));
-	assert.equal(candidates.at(-1), 'v7');
-	assert.equal(
-		(await applyPackageRules({
-			...preset,
-			manager: 'github-actions',
-			datasource: 'github-tags',
-			depType: 'action',
-			depName: 'jdx/mise-action',
-			packageName: 'jdx/mise-action',
-			currentValue: 'v6',
-		})).enabled,
-		false,
-	);
+test('selects rolling majors only and leaves the native manager enabled', async () => {
+	for (const upstream of ['jdx/mise-action', 'mlugg/setup-zig']) {
+		const [dep] = regex.extractPackageFile('uses: '+upstream+'@v2', path, manager).deps;
+		const config = await applyPackageRules({ ...preset, ...dep, packageName: dep.depName, manager: 'custom.regex', packageFile: path });
+		assert.equal(config.pinDigests, false);
+		assert.equal(dep.currentValue, 'v0');
+		const versioning = getVersioning(dep.versioning);
+		const tags = ['v6', 'v6.9.0', 'v7', 'v7.1.0', 'v8.0.0', 'v9-rc.1'];
+		const candidates = tags.filter((tag) => matchRegexOrGlob(tag, config.allowedVersions));
+		candidates.sort((a, b) => versioning.sortVersions(a, b));
+		assert.equal(candidates.at(-1), 'v7');
+		const native = await applyPackageRules({ ...preset, manager: 'github-actions', datasource: 'github-tags', depType: 'action', packageName: upstream, enabled: true });
+		assert.equal(native.enabled, true);
+	}
 });

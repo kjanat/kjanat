@@ -3,40 +3,20 @@
 	"customManagers": [
 		{
 			"customType": "regex",
-			"description": "Migrate uses from mlugg/setup-zig to kjanat/setup-zig",
+			"description": "Migrate Setup Zig and mise-action to kjanat rolling major tags.",
 			"managerFilePatterns": [
 				"/(^|\\/)(?:workflow-templates|\\.github\\/(?:workflows|actions))\\/.+\\.ya?ml$/",
 				"/(^|\\/)action\\.ya?ml$/"
 			],
 			"matchStrings": [
-				"(?:^|\\r?\\n)[ \\t]*(?:-[ \\t]+)?uses[ \\t]*:[ \\t]*(?:&[\\w-]+(?:[ \\t]*(?:#[^\\r\\n]*)?\\r?\\n[ \\t]+|[ \\t]+))?[^\\r\\n]+",
-				"^[\\s\\S]*?\\buses[ \\t]*:[ \\t]*(?:&[\\w-]+(?:[ \\t]*(?:#[^\\r\\n]*)?\\r?\\n[ \\t]+|[ \\t]+))?[\"']?(?:mlugg/setup-zig@(?<oldRef>[^ \\t\\r\\n\"']+)|kjanat/setup-zig@(?<currentValue>v3\\.1\\.2))[\"']?(?:[ \\t]+#[^\\r\\n]*)?[ \\t]*$"
+				"(?:^|\\r?\\n)[ \\t]*(?:-[ \\t]+)?(?:\\{[ \\t]*)?(?:uses|\"uses\"|'uses')[ \\t]*:[ \\t]*(?:&[\\w-]+(?:[ \\t]*(?:#[^\\r\\n]*)?\\r?\\n[ \\t]+|[ \\t]+))?[^\\r\\n]+",
+				"^[\\r\\n]*[ \\t]*(?:-[ \\t]+)?(?:\\{[ \\t]*)?(?:uses|\"uses\"|'uses')[ \\t]*:[ \\t]*(?:&[\\w-]+(?:[ \\t]*(?:#[^\\r\\n]*)?\\r?\\n[ \\t]+|[ \\t]+))?[\"']?(?:(?<upstream>mlugg/setup-zig|jdx/mise-action)@[^\\s\"'},]+|(?<target>kjanat/(?:setup-zig|mise-action))@(?<currentValue>v[1-9][0-9]*))[\"']?(?:[ \\t]*[,}][^\\r\\n]*|[ \\t]+#[^\\r\\n]*)?[ \\t]*$"
 			],
-			"depNameTemplate": "Setup Zig fork migration",
-			"packageNameTemplate": "kjanat/setup-zig",
+			"depNameTemplate": "{{#if upstream}}{{{replace '^[^/]+/' 'kjanat/' upstream}}}{{else}}{{{target}}}{{/if}}",
 			"datasourceTemplate": "github-tags",
-			"versioningTemplate": "regex:^v(?<major>\\d+)(?:\\.(?<minor>\\d+)\\.(?<patch>\\d+))?(?<prerelease>-migrate)?$",
-			"currentValueTemplate": "{{#if oldRef}}v3.1.2-migrate{{else}}{{{currentValue}}}{{/if}}",
-			"autoReplaceStringTemplate": "{{{replace 'mlugg/setup-zig@[^\\s\\x22\\x27]+' 'kjanat/setup-zig@v3.1.2' (replace '[ \\t]+#[ \\t]+v?[0-9]+(?:\\.[0-9]+){0,2}[ \\t]*(\\r?\\n)?$' '$1' replaceString)}}}",
-			"matchStringsStrategy": "recursive"
-		},
-		{
-			"customType": "regex",
-			"description": "Migrate uses from jdx/mise-action to kjanat/mise-action",
-			"managerFilePatterns": [
-				"/(^|\\/)(?:workflow-templates|\\.github\\/(?:workflows|actions))\\/.+\\.ya?ml$/",
-				"/(^|\\/)action\\.ya?ml$/"
-			],
-			"matchStrings": [
-				"(?:^|\\r?\\n)[ \\t]*(?:-[ \\t]+)?uses[ \\t]*:[ \\t]*(?:&[\\w-]+(?:[ \\t]*(?:#[^\\r\\n]*)?\\r?\\n[ \\t]+|[ \\t]+))?[^\\r\\n]+",
-				"^[\\s\\S]*?\\buses[ \\t]*:[ \\t]*(?:&[\\w-]+(?:[ \\t]*(?:#[^\\r\\n]*)?\\r?\\n[ \\t]+|[ \\t]+))?[\"']?(?:jdx/mise-action@(?<oldRef>[^ \\t\\r\\n\"']+)|kjanat/mise-action@(?<currentValue>v[1-9][0-9]*))[\"']?(?:[ \\t]+#[^\\r\\n]*)?[ \\t]*$"
-			],
-			"depNameTemplate": "Mise Action fork migration",
-			"packageNameTemplate": "kjanat/mise-action",
-			"datasourceTemplate": "github-tags",
-			"versioningTemplate": "regex:^v(?<major>\\d+)(?:\\.(?<minor>\\d+)\\.(?<patch>\\d+))?(?<prerelease>-migrate)?$",
-			"currentValueTemplate": "{{#if oldRef}}v0{{else}}{{{currentValue}}}{{/if}}",
-			"autoReplaceStringTemplate": "{{{replace '((?:jdx|kjanat)/mise-action@)[^\\s\\x22\\x27]+[\\s\\S]*$' 'kjanat/mise-action@' replaceString}}}{{{newValue}}}{{{replace '[ \\t]+#[ \\t]+v?[0-9]+(?:\\.[0-9]+){0,2}[ \\t]*$' '' (replace '^[\\s\\S]*?(?:jdx|kjanat)/mise-action@[^\\s\\x22\\x27]+' '' replaceString)}}}",
+			"versioningTemplate": "regex:^v(?<major>\\d+)$",
+			"currentValueTemplate": "{{#if upstream}}v0{{else}}{{{currentValue}}}{{/if}}",
+			"autoReplaceStringTemplate": "{{{replace '(?:mlugg/setup-zig|jdx/mise-action|kjanat/(?:setup-zig|mise-action))@[^\\s\\x22\\x27},]+[\\s\\S]*$' '' replaceString}}}{{{depName}}}@{{{newValue}}}{{{replace '^[\\s\\S]*?(?:mlugg/setup-zig|jdx/mise-action|kjanat/(?:setup-zig|mise-action))@[^\\s\\x22\\x27},]+' '' (replace '[ \\t]+#[ \\t]+v?[0-9]+(?:\\.[0-9]+){0,2}[ \\t]*(\\r?\\n)?$' '$1' replaceString)}}}",
 			"matchStringsStrategy": "recursive"
 		}
 	],
@@ -49,99 +29,21 @@
 				"dprint"
 			],
 			"replacementName": "@kprint/kprint",
-			"replacementVersion": "0.68.0",
-			"automerge": false
+			"replacementVersion": "latest",
+			"versioning": "loose"
 		},
 		{
-			"description": "Let the migration matchers own the original Action refs, including SHA pins.",
-			"matchManagers": [
-				"github-actions",
-				"custom.regex"
-			],
 			"matchDatasources": [
 				"github-tags",
 				"github-digest"
 			],
-			"matchDepTypes": [
-				"action"
-			],
 			"matchPackageNames": [
-				"mlugg/setup-zig",
-				"jdx/mise-action"
-			],
-			"enabled": false
-		},
-		{
-			"matchManagers": [
-				"custom.regex"
-			],
-			"matchDatasources": [
-				"github-tags"
-			],
-			"matchPackageNames": [
-				"kjanat/setup-zig"
-			],
-			"matchDepNames": [
-				"Setup Zig fork migration"
-			],
-			"allowedVersions": "/^v3\\.1\\.2$/",
-			"ignoreUnstable": true,
-			"pinDigests": false,
-			"groupName": null,
-			"groupSlug": null,
-			"automerge": false
-		},
-		{
-			"matchManagers": [
-				"custom.regex"
-			],
-			"matchDatasources": [
-				"github-tags"
-			],
-			"matchPackageNames": [
+				"kjanat/setup-zig",
 				"kjanat/mise-action"
 			],
-			"matchDepNames": [
-				"Mise Action fork migration"
-			],
+			"matchCurrentValue": "/^(?:v0|v[1-9][0-9]*)$/",
 			"allowedVersions": "/^v[1-9][0-9]*$/",
-			"ignoreUnstable": true,
-			"pinDigests": false,
-			"groupName": null,
-			"groupSlug": null,
-			"automerge": false
-		},
-		{
-			"matchManagers": [
-				"github-actions",
-				"custom.regex"
-			],
-			"matchDatasources": [
-				"github-tags",
-				"github-digest"
-			],
-			"matchPackageNames": [
-				"kjanat/mise-action"
-			],
 			"pinDigests": false
-		},
-		{
-			"description": "The rolling-major matcher owns already migrated mise tags.",
-			"matchManagers": [
-				"github-actions",
-				"custom.regex"
-			],
-			"matchPackageNames": [
-				"kjanat/mise-action"
-			],
-			"matchDepNames": [
-				"!Mise Action fork migration"
-			],
-			"matchDepTypes": [
-				"action"
-			],
-			"matchCurrentValue": "/^v[1-9][0-9]*$/",
-			"enabled": false
 		}
 	]
 }
