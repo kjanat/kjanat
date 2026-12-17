@@ -14,7 +14,6 @@ await init();
 const { GlobalConfig } = await load('config/global.js');
 const { matchRegexOrGlob } = await load('util/string-match.js');
 const regex = await load('modules/manager/custom/regex/index.js');
-const jsonata = await load('modules/manager/custom/jsonata/index.js');
 const githubActions = await load('modules/manager/github-actions/index.js');
 const mise = await load('modules/manager/mise/index.js');
 const { doAutoReplace } = await load('workers/repository/update/branch/auto-replace.js');
@@ -314,112 +313,43 @@ it('rewrites only the annotated mise version with global replacement enabled', a
 	}
 });
 
-it('reads Bun catalog versions and npm aliases without touching regular dependencies', async () => {
-	const [manager] = await config('bun-catalogs');
-	const content = JSON.stringify(
-		{
-			dependencies: { pretty: 'catalog:', lib: '^2.0.0' },
-			catalog: { pretty: 'npm:@example/pretty@^1.0.0', plain: '3.2.1' },
-		},
-		null,
-		'\t',
-	);
-	const found = deps(await jsonata.extractPackageFile(content, 'package.json', manager));
-	assert.deepEqual(
-		found.map(({ depName, packageName, currentValue }) => [depName, packageName, currentValue]),
-		[
-			['pretty', '@example/pretty', '^1.0.0'],
-			['plain', 'plain', '3.2.1'],
-		],
-	);
-	assert.equal(
-		await rewrite(manager, content, 'package.json', jsonata, 0, { newValue: '^1.1.0' }),
-		content.replace('npm:@example/pretty@^1.0.0', 'npm:@example/pretty@^1.1.0'),
-	);
-});
-
-it('updates each root npm catalog entry once alongside the native Bun manager', async () => {
-	const preset = JSON.parse(await readFile(new URL('../../configs/renovate/bun-catalogs.json', import.meta.url), 'utf8'));
-	const [manager] = preset.customManagers;
+it('uses native Bun catalog extraction and updates only the selected catalog', async () => {
 	const bun = await load('modules/manager/bun/index.js');
-	const { applyPackageRules } = await load('util/package-rules/index.js');
-	const content = JSON.stringify({
-		packageManager: 'bun@1.3.0',
-		catalog: { tool: '^1.0.0' },
-		catalogs: { testing: { tool: '^2.0.0' } },
-		devDependencies: { tool: 'catalog:', independent: '^3.0.0' },
-	});
-	await writeFile(join(localDir, 'package.json'), content);
-	await writeFile(join(localDir, 'bun.lock'), '{}');
-	const native = await bun.extractAllPackageFiles({}, ['package.json', 'bun.lock']);
-	assert.equal(native.length, 1);
-	const custom = await jsonata.extractPackageFile(content, 'package.json', manager);
-	const apply = (dep, manager, packageFile = 'package.json') =>
-		applyPackageRules({ ...preset, ...dep, manager, packageFile });
-	const entries = await Promise.all([
-		...native[0].deps.map((dep) => apply(dep, 'bun')),
-		...custom.deps.map((dep) => apply(dep, 'custom.jsonata')),
-	]);
-	assert.deepEqual(
-		entries.filter((dep) => dep.enabled !== false && dep.depName === 'tool' && ['^1.0.0', '^2.0.0'].includes(dep.currentValue))
-			.map(({ depType, currentValue }) => [depType, currentValue]),
-		[['bun.catalog', '^1.0.0'], ['bun.catalog', '^2.0.0']],
-	);
-	assert.notEqual(entries.find((dep) => dep.depName === 'independent').enabled, false);
-	assert.notEqual(
-		(await apply({ depType: 'bun.catalog.default', datasource: 'npm' }, 'bun', 'nested/package.json')).enabled,
-		false,
-	);
-});
-
-it('routes equally named and versioned dependencies to their exact Bun catalog', async () => {
-	const [manager] = await config('bun-catalogs');
 	const document = {
-		dependencies: { lib: '^1.0.0', pretty: 'npm:@example/pretty@^1.0.0', ref: 'catalog:testing' },
-		catalog: { lib: '^1.0.0', ref: 'catalog:testing', none: '' },
-		catalogs: {
-			cloudflare: { lib: '^1.0.0', pretty: 'npm:@example/pretty@^1.0.0' },
-			worker: { lib: '^1.0.0', pretty: 'npm:@example/pretty@^1.0.0' },
-		},
+		packageManager: 'bun@1.3.0',
+		devDependencies: { pretty: 'catalog:tools', standalone: '^1.0.0' },
+		catalog: { lib: '^1.0.0' },
+		catalogs: { tools: { lib: '^1.0.0', pretty: 'npm:@example/pretty@^1.0.0' } },
 		workspaces: {
 			packages: ['packages/*'],
-			catalog: { workspaceLib: '^1.0.0' },
-			catalogs: { examples: { lib: '^1.0.0', invalid: 'npm:@example/pretty@catalog:testing' } },
+			catalogs: { examples: { lib: '^1.0.0' } },
 		},
 	};
-	const asText = (value) => JSON.stringify(value, null, '\t') + '\n';
-	const content = asText(document);
-	const found = deps(await jsonata.extractPackageFile(content, 'package.json', manager));
+	const fileContent = JSON.stringify(document, null, '\t') + '\n';
+	await writeFile(join(localDir, 'package.json'), fileContent);
+	await writeFile(join(localDir, 'bun.lock'), '{}');
+	const [native] = await bun.extractAllPackageFiles({}, ['package.json', 'bun.lock']);
+	const catalog = native.deps.filter(({ depType }) => depType?.startsWith('bun.catalog.'));
 	assert.deepEqual(
-		found.map(({ depName, packageName, currentValue }) => [depName, packageName, currentValue]),
+		catalog.map(({ depType, depName, currentValue }) => [depType, depName, currentValue]).sort(),
 		[
-			['lib', 'lib', '^1.0.0'],
-			['lib', 'lib', '^1.0.0'],
-			['pretty', '@example/pretty', '^1.0.0'],
-			['lib', 'lib', '^1.0.0'],
-			['pretty', '@example/pretty', '^1.0.0'],
-			['workspaceLib', 'workspaceLib', '^1.0.0'],
-			['lib', 'lib', '^1.0.0'],
+			['bun.catalog.default', 'lib', '^1.0.0'],
+			['bun.catalog.examples', 'lib', '^1.0.0'],
+			['bun.catalog.tools', 'lib', '^1.0.0'],
+			['bun.catalog.tools', 'pretty', '^1.0.0'],
 		],
 	);
-	for (const [index, path] of [
-		[0, ['catalog', 'lib']],
-		[1, ['catalogs', 'cloudflare', 'lib']],
-		[2, ['catalogs', 'cloudflare', 'pretty']],
-		[3, ['catalogs', 'worker', 'lib']],
-		[4, ['catalogs', 'worker', 'pretty']],
-		[5, ['workspaces', 'catalog', 'workspaceLib']],
-		[6, ['workspaces', 'catalogs', 'examples', 'lib']],
-	]) {
+	assert.equal(catalog.find(({ depName }) => depName === 'pretty').packageName, '@example/pretty');
+	for (const dep of catalog) {
 		const expected = structuredClone(document);
-		const leaf = path.at(-1);
-		const parent = path.slice(0, -1).reduce((value, key) => value[key], expected);
-		parent[leaf] = parent[leaf].replace('^1.0.0', '^1.1.0');
-		assert.equal(
-			await rewrite(manager, content, 'package.json', jsonata, index, { newValue: '^1.1.0' }),
-			asText(expected),
-			path.join('.'),
-		);
+		const target = {
+			'bun.catalog.default': expected.catalog,
+			'bun.catalog.examples': expected.workspaces.catalogs.examples,
+			'bun.catalog.tools': expected.catalogs.tools,
+		}[dep.depType];
+		target[dep.depName] = target[dep.depName].replace('^1.0.0', '^1.1.0');
+		const result = bun.updateDependency({ fileContent, upgrade: { ...dep, newValue: '^1.1.0' } });
+		assert.deepEqual(JSON.parse(result), expected, dep.depType + '/' + dep.depName);
 	}
 });
 

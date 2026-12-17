@@ -75,7 +75,7 @@ test('one dev batch across npm/Bun, without majors, runtime, ambiguous catalogs 
 	}
 	for (const input of [
 		fixture('zod', { depType: 'dependencies' }),
-		fixture('vitest', { manager: 'custom.jsonata', depType: 'bun.catalog' }),
+		fixture('vitest', { manager: 'bun', depType: 'bun.catalog.default' }),
 		fixture('vitest', { updateType: 'major' }),
 		fixture('vitest', { isVulnerabilityAlert: true }),
 		fixture('vitest', { isBreaking: true }),
