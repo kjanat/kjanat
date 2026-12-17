@@ -172,6 +172,55 @@ it('tracks npm and WASM dprint plugins but never updates existing checksum suffi
 	);
 });
 
+it('tracks the upstream WASM URLs used by OpenAuth without touching checksummed plugins', async () => {
+	const managers = await config('dprint-plugins');
+	const path = '.dprint.jsonc';
+	const plugins = [
+		'https://plugins.dprint.dev/json-0.23.0.wasm',
+		'https://plugins.dprint.dev/markdown-0.22.1.wasm',
+		'https://plugins.dprint.dev/biome-0.13.2.wasm',
+		'https://plugins.dprint.dev/sql-0.3.0.wasm',
+		'https://plugins.dprint.dev/g-plane/malva-v0.16.0.wasm',
+		'https://plugins.dprint.dev/g-plane/markup_fmt-v0.27.3.wasm',
+		'https://plugins.dprint.dev/g-plane/pretty_yaml-v0.6.0.wasm',
+		'https://plugins.dprint.dev/exec-0.7.3.json@' + sha,
+		'https://plugins.dprint.dev/json-0.23.0.wasm@' + sha,
+		'https://plugins.dprint.dev/g-plane/malva-v0.16.0.wasm@' + sha,
+	];
+	const content = JSON.stringify({ plugins });
+	const found = managers.flatMap(manager => deps(regex.extractPackageFile(content, path, manager)));
+	assert.deepEqual(found.map(dep => [dep.packageName, dep.currentValue]), [
+		['@dprint/json', '0.23.0'],
+		['@dprint/markdown', '0.22.1'],
+		['@dprint/biome', '0.13.2'],
+		['@dprint/sql', '0.3.0'],
+		['dprint-plugin-malva', '0.16.0'],
+		['dprint-plugin-markup', '0.27.3'],
+		['dprint-plugin-yaml', '0.6.0'],
+	]);
+	assert.ok(found.every(dep => dep.datasource === 'custom.dprint-wasm-latest'));
+	const malva = managers.find(manager => manager.depNameTemplate === 'g-plane/malva');
+	assert.ok(malva);
+	assert.equal(
+		await rewrite(malva, content, path, regex, 0, { newValue: '0.16.2', autoReplaceGlobalMatch: true }),
+		JSON.stringify({ plugins: plugins.map((url, index) => index === 4 ? url.replace('0.16.0', '0.16.2') : url) }),
+	);
+});
+
+it('takes only the npm latest tag and retains its real publication time', async () => {
+	const preset = JSON.parse(await readFile(new URL('../../configs/renovate/dprint-plugins.json', import.meta.url), 'utf8'));
+	const { getExpression } = await load('util/jsonata.js');
+	const transform = getExpression(preset.customDatasources['dprint-wasm-latest'].transformTemplates[0]);
+	assert.ok(!(transform instanceof Error));
+	const result = await transform.evaluate({
+		'dist-tags': { latest: '0.16.2', next: '0.17.0-beta.1' },
+		time: { '0.16.1': '2026-11-09T00:00:00Z', '0.16.2': '2026-12-08T07:51:46.132Z' },
+	});
+	assert.deepEqual(result.releases.map(({ version, releaseTimestamp }) => [version, releaseTimestamp]), [
+		['0.16.2', '2026-12-08T07:51:46.132Z'],
+	]);
+});
+
 it('tracks annotated mise aliases without changing native detections', async () => {
 	const [manager] = await config('mise-annotations');
 	const content = [
