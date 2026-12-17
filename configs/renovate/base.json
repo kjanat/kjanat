@@ -11,7 +11,7 @@
 		"customize": {
 			"repoProblemsHeader": "**⚠️ Needs a look** · Config and lookup problems that may be holding updates back."
 		},
-		"footer": "**Renovate** · [Shared defaults](https://github.com/kjanat/kjanat/blob/master/configs/renovate/base.json) · [Dashboard controls](https://docs.renovatebot.com/key-concepts/dashboard/)"
+		"footer": "<a href=\"https://developer.mend.io/github/{{repository}}\"><img src=\"https://avatars.githubusercontent.com/ml/287?s=48&amp;v=4\" width=\"24\" height=\"24\" alt=\"Open this repository in the Mend Renovate portal\"></a> · [Shared defaults](https://github.com/kjanat/kjanat/blob/master/configs/renovate/base.json) · [Dashboard controls](https://docs.renovatebot.com/key-concepts/dashboard/)"
 	},
 	"gitIgnoredAuthors": [
 		"41898282+github-actions[bot]@users.noreply.github.com",
