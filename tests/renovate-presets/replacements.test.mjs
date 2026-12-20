@@ -137,3 +137,30 @@ test('selects rolling majors only and leaves the native manager enabled', async 
 		assert.equal(native.enabled, true);
 	}
 });
+
+test('renames dprint-check without changing the action ref or YAML', async () => {
+	const actions = await load('modules/manager/github-actions/index.js');
+	const { addReplacementUpdateIfValid } = await load('workers/repository/process/lookup/utils.js');
+	const sha = 'a'.repeat(40);
+	for (const ref of ['v3', sha, sha + ' # v3.2.0']) {
+		const before =
+			'jobs:\n  format:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: kjanat/dprint-check@' + ref + '\n';
+		const extracted = await actions.extractPackageFile(before, path, {});
+		const [dep] = extracted.deps.filter(({ depName }) => depName === 'kjanat/dprint-check');
+		assert.ok(dep);
+		const config = await applyPackageRules({
+			...preset,
+			...dep,
+			packageName: dep.depName,
+			manager: 'github-actions',
+			packageFile: path,
+		});
+		const updates = [];
+		addReplacementUpdateIfValid(updates, config);
+		assert.equal(updates.length, 1);
+		assert.equal(
+			await doAutoReplace({ ...config, ...updates[0], depIndex: 0 }, before, false),
+			before.replace('kjanat/dprint-check', 'kjanat/kprint-check'),
+		);
+	}
+});
