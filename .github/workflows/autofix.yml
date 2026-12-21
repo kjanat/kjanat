@@ -66,7 +66,7 @@ jobs:
               base64 -d > "${file}"
           done
       - id: formatter
-        uses: kjanat/dprint-check@v3.2
+        uses: kjanat/kprint-check@v3.2
         with: { install-only: true }
       - name: Generate the schema
         id: schema
