@@ -74,9 +74,8 @@ uvx ruff format . --exclude .github
 
 ### Shared Renovate Presets
 
-- Action renames in `configs/renovate/replacements.json` must preserve the ref.
-  Cover ordinary `uses` declarations and YAML anchors from `actions-anchors.json`.
-  A bare SHA without a version hint is not an update candidate.
+- Action migrations in `configs/renovate/replacements.json` must preserve SHA pinning.
+  Test the lookup and rewrite of both ordinary and anchored `uses` declarations.
 
 ## Important Context
 

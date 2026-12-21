@@ -26,6 +26,9 @@
 				"github-actions",
 				"custom.regex"
 			],
+			"matchDepTypes": [
+				"action"
+			],
 			"matchDatasources": [
 				"github-tags",
 				"github-digest"
@@ -33,7 +36,9 @@
 			"matchPackageNames": [
 				"kjanat/dprint-check"
 			],
-			"replacementName": "kjanat/kprint-check"
+			"versioning": "github-actions",
+			"replacementName": "kjanat/kprint-check",
+			"replacementVersion": "v4"
 		},
 		{
 			"matchDatasources": [
