@@ -22,6 +22,20 @@
 	],
 	"packageRules": [
 		{
+			"matchManagers": [
+				"github-actions",
+				"custom.regex"
+			],
+			"matchDatasources": [
+				"github-tags",
+				"github-digest"
+			],
+			"matchPackageNames": [
+				"kjanat/dprint-check"
+			],
+			"replacementName": "kjanat/kprint-check"
+		},
+		{
 			"matchDatasources": [
 				"npm"
 			],

@@ -72,6 +72,12 @@ uvx ruff format . --exclude .github
 - GitHub Actions go in `.github/workflows/`
 - Keep automation focused on GitHub profile/workflow improvements
 
+### Shared Renovate Presets
+
+- Action renames in `configs/renovate/replacements.json` must preserve the ref.
+  Cover ordinary `uses` declarations and YAML anchors from `actions-anchors.json`.
+  A bare SHA without a version hint is not an update candidate.
+
 ## Important Context
 
 - The repository is public and serves as the GitHub profile
