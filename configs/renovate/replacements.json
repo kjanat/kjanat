@@ -23,7 +23,12 @@
 	"packageRules": [
 		{
 			"matchManagers": [
-				"github-actions"
+				"github-actions",
+				"custom.regex"
+			],
+			"matchDatasources": [
+				"github-tags",
+				"github-digest"
 			],
 			"matchPackageNames": [
 				"kjanat/dprint-check"
