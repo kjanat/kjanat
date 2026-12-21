@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - id: formatter
-        uses: kjanat/kprint-check@v3.2
+        uses: kjanat/kprint-check@v4.0
         with: { install-only: true }
       # Missing plugin schemas must fail here, before dependency updates merge.
       - run: bash .github/scripts/dprint-schema.sh
@@ -59,7 +59,7 @@ jobs:
       - uses: actions/checkout@v7
         with: { repository: "${{ matrix.repository }}", path: consumer }
       - id: formatter
-        uses: kjanat/kprint-check@v3.2
+        uses: kjanat/kprint-check@v4.0
         with: { install-only: true }
 
       - name: point the consumer at this revision of the shared configs
