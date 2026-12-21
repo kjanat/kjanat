@@ -167,9 +167,9 @@ test('renames dprint-check without changing the action ref or YAML', async () =>
 
 test('renames anchored dprint-check refs without touching quotes, hints or aliases', async () => {
 	const { addReplacementUpdateIfValid } = await load('workers/repository/process/lookup/utils.js');
-	const { customManagers: [anchorManager] } = JSON.parse(
-		await readFile(new URL('../../configs/renovate/actions-anchors.json', import.meta.url), 'utf8'),
-	);
+	const {
+		customManagers: [anchorManager],
+	} = JSON.parse(await readFile(new URL('../../configs/renovate/actions-anchors.json', import.meta.url), 'utf8'));
 	const sha = 'a'.repeat(40);
 	for (const scalar of ["'kjanat/dprint-check@v3' # keep this", `"kjanat/dprint-check@${sha}" # v3.2.0`]) {
 		const before = `jobs:\r\n  format:\r\n    runs-on: ubuntu-latest\r\n    steps:\r\n      - uses: &check ${scalar}\r\n      - uses: *check\r\n`;
