@@ -1,5 +1,12 @@
 {
 	"description": "Propose approved npm and GitHub Action replacements.",
+	"customDatasources": {
+		"kprint-check-ref": {
+			"transformTemplates": [
+				"{\"releases\": [{\"version\": sha}]}"
+			]
+		}
+	},
 	"customManagers": [
 		{
 			"customType": "regex",
@@ -18,6 +25,22 @@
 			"currentValueTemplate": "{{#if upstream}}v0{{else}}{{{currentValue}}}{{/if}}",
 			"autoReplaceStringTemplate": "{{{replace '(?:mlugg/setup-zig|jdx/mise-action|kjanat/(?:setup-zig|mise-action))@[^\\s\\x22\\x27},]+[\\s\\S]*$' '' replaceString}}}{{{depName}}}@{{{newValue}}}{{{replace '^[\\s\\S]*?(?:mlugg/setup-zig|jdx/mise-action|kjanat/(?:setup-zig|mise-action))@[^\\s\\x22\\x27},]+' '' (replace '[ \\t]+#[ \\t]+v?[0-9]+(?:\\.[0-9]+){0,2}[ \\t]*(\\r?\\n)?$' '$1' replaceString)}}}",
 			"matchStringsStrategy": "recursive"
+		},
+		{
+			"customType": "jsonata",
+			"description": "Rename dprint-check in Actions steps without changing the ref.",
+			"fileFormat": "yaml",
+			"managerFilePatterns": [
+				"/(^|\\/)(?:workflow-templates|\\.github\\/(?:workflows|actions))\\/.+\\.ya?ml$/",
+				"/(^|\\/)action\\.ya?ml$/"
+			],
+			"matchStrings": [
+				"$[jobs].jobs.*.steps.uses[$contains($, /^(kjanat\\/(dprint|kprint)-check)@[^\\s]+$/)].{\"depName\": $substringBefore($, \"@\"), \"currentValue\": $substringAfter($, \"@\")}",
+				"$[runs.using = \"composite\"].runs.steps.uses[$contains($, /^(kjanat\\/(dprint|kprint)-check)@[^\\s]+$/)].{\"depName\": $substringBefore($, \"@\"), \"currentValue\": $substringAfter($, \"@\")}"
+			],
+			"datasourceTemplate": "custom.kprint-check-ref",
+			"versioningTemplate": "exact",
+			"registryUrlTemplate": "https://api.github.com/repos/kjanat/kprint-check/commits/{{{encodeURIComponent currentValue}}}"
 		}
 	],
 	"packageRules": [
@@ -26,14 +49,36 @@
 				"github-actions",
 				"custom.regex"
 			],
-			"matchDatasources": [
-				"github-tags",
-				"github-digest"
+			"matchDepTypes": [
+				"action"
 			],
 			"matchPackageNames": [
 				"kjanat/dprint-check"
 			],
+			"enabled": false
+		},
+		{
+			"matchManagers": [
+				"custom.jsonata"
+			],
+			"matchDatasources": [
+				"custom.kprint-check-ref"
+			],
+			"matchPackageNames": [
+				"kjanat/dprint-check"
+			],
+			"pinDigests": false,
+			"updatePinnedDependencies": true,
 			"replacementName": "kjanat/kprint-check"
+		},
+		{
+			"matchDatasources": [
+				"custom.kprint-check-ref"
+			],
+			"matchPackageNames": [
+				"kjanat/kprint-check"
+			],
+			"enabled": false
 		},
 		{
 			"matchDatasources": [

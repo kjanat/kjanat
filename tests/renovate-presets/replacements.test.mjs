@@ -138,56 +138,107 @@ test('selects rolling majors only and leaves the native manager enabled', async 
 	}
 });
 
-test('renames dprint-check without changing the action ref or YAML', async () => {
-	const actions = await load('modules/manager/github-actions/index.js');
-	const { addReplacementUpdateIfValid } = await load('workers/repository/process/lookup/utils.js');
-	const sha = 'a'.repeat(40);
-	for (const ref of ['v3', sha + ' # v3.2.0']) {
-		const before =
-			'jobs:\n  format:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: kjanat/dprint-check@' + ref + '\n';
-		const extracted = await actions.extractPackageFile(before, path, {});
-		const [dep] = extracted.deps.filter(({ depName }) => depName === 'kjanat/dprint-check');
-		assert.ok(dep);
-		const config = await applyPackageRules({
-			...preset,
-			...dep,
-			packageName: dep.depName,
-			manager: 'github-actions',
-			packageFile: path,
-		});
-		const updates = [];
-		addReplacementUpdateIfValid(updates, config);
-		assert.equal(updates.length, 1);
+const [, renameManager] = preset.customManagers;
+const oldName = 'kjanat/dprint-check';
+const newName = 'kjanat/kprint-check';
+const pin = '29c42153a7346f4d7315883ff7722cfe22cd510c';
+const movedTag = 'b6a885d3403db5e40ed59f2c27917d758381f577';
+const { getConfig } = await load('config/defaults.js');
+const { extractPackageFile } = await load('modules/manager/index.js');
+const { getDatasourceFor } = await load('modules/datasource/common.js');
+const { lookupUpdates } = await load('workers/repository/process/lookup/index.js');
+
+async function resolveRename(content, packageFile = path) {
+	const extracted = await extractPackageFile('jsonata', content, packageFile, renameManager);
+	assert.ok(extracted);
+	const [dep] = extracted.deps;
+	const config = await applyPackageRules({
+		...getConfig(),
+		...preset,
+		...extracted,
+		...dep,
+		manager: 'jsonata',
+		packageName: dep.depName,
+		packageFile,
+	});
+	const result = (await lookupUpdates(config)).unwrap();
+	assert.ok(result.ok);
+	return { config, result: result.val };
+}
+
+test('renames Actions through lookup without changing tags, pins, comments or anchors', async (t) => {
+	const requests = new Set();
+	t.mock.method(getDatasourceFor('custom.kprint-check-ref').http, 'getJsonUnchecked', async (url) => {
+		const prefix = 'https://api.github.com/repos/kjanat/kprint-check/commits/';
+		assert.ok(String(url).startsWith(prefix));
+		const ref = String(url).slice(prefix.length);
+		requests.add(ref);
+		return { body: { sha: ref === pin ? pin : movedTag } };
+	});
+
+	for (const scalar of [
+		oldName + '@v3',
+		oldName + '@' + pin + ' # v3',
+		'&check "' + oldName + '@' + pin + '" # v3\r\n      - uses: *check',
+		'&check ' + oldName + '@' + pin + '\r\n      - uses: *check',
+	]) {
+		const before = 'jobs:\r\n  format:\r\n    steps:\r\n      - uses: ' + scalar + '\r\n';
+		const { config, result } = await resolveRename(before);
+		assert.equal(result.updates.length, 1);
+		const [update] = result.updates;
+		assert.equal(update.updateType, 'replacement');
+		assert.equal(update.newName, newName);
+		assert.equal(update.newValue, config.currentValue);
+		assert.equal(update.newDigest, undefined);
 		assert.equal(
-			await doAutoReplace({ ...config, ...updates[0], depIndex: 0 }, before, false),
-			before.replace('kjanat/dprint-check', 'kjanat/kprint-check'),
+			await doAutoReplace({ ...config, ...update, depIndex: 0 }, before, false),
+			before.replace(oldName, newName),
 		);
 	}
+
+	const composite = 'runs:\n  using: composite\n  steps:\n    - { uses: ' + oldName + '@release/v3 }\n';
+	const { config, result } = await resolveRename(composite, 'action.yml');
+	assert.equal(
+		await doAutoReplace({ ...config, ...result.updates[0], depIndex: 0 }, composite, false),
+		composite.replace(oldName, newName),
+	);
+	assert.deepEqual(requests, new Set(['v3', pin, 'release%2Fv3']));
 });
 
-test('renames anchored dprint-check refs without touching quotes, hints or aliases', async () => {
-	const { addReplacementUpdateIfValid } = await load('workers/repository/process/lookup/utils.js');
-	const {
-		customManagers: [anchorManager],
-	} = JSON.parse(await readFile(new URL('../../configs/renovate/actions-anchors.json', import.meta.url), 'utf8'));
-	const sha = 'a'.repeat(40);
-	for (const scalar of ["'kjanat/dprint-check@v3' # keep this", `"kjanat/dprint-check@${sha}" # v3.2.0`]) {
-		const before = `jobs:\r\n  format:\r\n    runs-on: ubuntu-latest\r\n    steps:\r\n      - uses: &check ${scalar}\r\n      - uses: *check\r\n`;
-		const extracted = regex.extractPackageFile(before, path, anchorManager);
-		const [dep] = extracted.deps;
+test('does not propose a rename when the destination ref cannot be looked up', async (t) => {
+	t.mock.method(getDatasourceFor('custom.kprint-check-ref').http, 'getJsonUnchecked', async (url) => {
+		assert.equal(String(url), 'https://api.github.com/repos/kjanat/kprint-check/commits/gone');
+		// GitHub's 404 error body has no commit SHA.
+		return { body: { message: 'Not Found' } };
+	});
+	const { result } = await resolveRename('jobs:\n  format:\n    steps:\n      - uses: ' + oldName + '@gone\n');
+	assert.deepEqual(result.updates, []);
+	assert.equal(result.warnings.length, 1);
+});
+
+test('limits the rename to real Actions steps and leaves other dependency rules alone', async () => {
+	const before = 'jobs:\n  format:\n    steps:\n      - run: |\n          uses: ' + oldName + '@v3\n';
+	assert.equal(await extractPackageFile('jsonata', before, path, renameManager), null);
+	assert.equal(
+		renameManager.managerFilePatterns.some((pattern) => matchRegexOrGlob('.mise.toml', pattern)),
+		false,
+	);
+	for (const [managerName, depType, packageName, datasource, enabled] of [
+		['github-actions', 'action', oldName, 'github-tags', false],
+		['custom.regex', 'action', oldName, 'github-digest', false],
+		['custom.regex', 'mise-tool', oldName, 'github-tags', true],
+		['github-actions', 'action', newName, 'github-tags', true],
+		['custom.jsonata', undefined, newName, 'custom.kprint-check-ref', false],
+	]) {
 		const config = await applyPackageRules({
 			...preset,
-			...dep,
-			packageName: dep.depName,
-			manager: 'custom.regex',
-			packageFile: path,
+			manager: managerName,
+			depType,
+			packageName,
+			datasource,
+			enabled: true,
 		});
-		const updates = [];
-		addReplacementUpdateIfValid(updates, config);
-		assert.equal(updates.length, 1);
-		assert.equal(
-			await doAutoReplace({ ...extracted, ...config, ...updates[0], manager: 'regex', depIndex: 0 }, before, false),
-			before.replace('kjanat/dprint-check', 'kjanat/kprint-check'),
-		);
+		assert.equal(config.replacementName, undefined);
+		assert.equal(config.enabled, enabled);
 	}
 });
