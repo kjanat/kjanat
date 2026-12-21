@@ -138,107 +138,88 @@ test('selects rolling majors only and leaves the native manager enabled', async 
 	}
 });
 
-const [, renameManager] = preset.customManagers;
 const oldName = 'kjanat/dprint-check';
 const newName = 'kjanat/kprint-check';
-const pin = '29c42153a7346f4d7315883ff7722cfe22cd510c';
-const movedTag = 'b6a885d3403db5e40ed59f2c27917d758381f577';
+const v3 = '29c42153a7346f4d7315883ff7722cfe22cd510c';
+const v4 = 'dba421fd570d9b83e93b6d90e04cc746fadd7507';
 const { getConfig } = await load('config/defaults.js');
 const { extractPackageFile } = await load('modules/manager/index.js');
 const { getDatasourceFor } = await load('modules/datasource/common.js');
 const { lookupUpdates } = await load('workers/repository/process/lookup/index.js');
 
-async function resolveRename(content, packageFile = path) {
-	const extracted = await extractPackageFile('jsonata', content, packageFile, renameManager);
-	assert.ok(extracted);
-	const [dep] = extracted.deps;
-	const config = await applyPackageRules({
-		...getConfig(),
-		...preset,
-		...extracted,
-		...dep,
-		manager: 'jsonata',
-		packageName: dep.depName,
-		packageFile,
+test('migrates Actions to v4 in one replacement and preserves SHA pinning', async (t) => {
+	const datasource = getDatasourceFor('github-tags');
+	t.mock.method(datasource, 'getReleases', async ({ packageName }) => {
+		assert.equal(packageName, oldName);
+		return { releases: [{ version: 'v3.2.0', newDigest: v3 }] };
 	});
-	const result = (await lookupUpdates(config)).unwrap();
-	assert.ok(result.ok);
-	return { config, result: result.val };
-}
-
-test('renames Actions through lookup without changing tags, pins, comments or anchors', async (t) => {
-	const requests = new Set();
-	t.mock.method(getDatasourceFor('custom.kprint-check-ref').http, 'getJsonUnchecked', async (url) => {
-		const prefix = 'https://api.github.com/repos/kjanat/kprint-check/commits/';
-		assert.ok(String(url).startsWith(prefix));
-		const ref = String(url).slice(prefix.length);
-		requests.add(ref);
-		return { body: { sha: ref === pin ? pin : movedTag } };
+	const lookups = [];
+	t.mock.method(datasource, 'getDigest', async ({ packageName }, ref) => {
+		lookups.push([packageName, ref]);
+		return packageName === newName && ref === 'v4' ? v4 : v3;
 	});
+	const {
+		customManagers: [anchorManager],
+	} = JSON.parse(await readFile(new URL('../../configs/renovate/actions-anchors.json', import.meta.url), 'utf8'));
 
-	for (const scalar of [
-		oldName + '@v3',
-		oldName + '@' + pin + ' # v3',
-		'&check "' + oldName + '@' + pin + '" # v3\r\n      - uses: *check',
-		'&check ' + oldName + '@' + pin + '\r\n      - uses: *check',
+	for (const [managerName, suffix, next, alias] of [
+		['github-actions', oldName + '@v3.2', newName + '@v4', ''],
+		['github-actions', oldName + '@' + v3 + ' # v3.2.0', newName + '@' + v4 + ' # v4', ''],
+		[
+			'regex',
+			'&check "' + oldName + '@v3.2" # keep this',
+			'&check "' + newName + '@v4" # keep this',
+			'\r\n      - uses: *check',
+		],
+		[
+			'regex',
+			'&check "' + oldName + '@' + v3 + '" # v3.2.0',
+			'&check "' + newName + '@' + v4 + '" # v4',
+			'\r\n      - uses: *check',
+		],
 	]) {
-		const before = 'jobs:\r\n  format:\r\n    steps:\r\n      - uses: ' + scalar + '\r\n';
-		const { config, result } = await resolveRename(before);
-		assert.equal(result.updates.length, 1);
-		const [update] = result.updates;
-		assert.equal(update.updateType, 'replacement');
-		assert.equal(update.newName, newName);
-		assert.equal(update.newValue, config.currentValue);
-		assert.equal(update.newDigest, undefined);
+		const prefix = 'jobs:\r\n  format:\r\n    steps:\r\n      - uses: ';
+		const before = prefix + suffix + alias + '\r\n';
+		const extracted = await extractPackageFile(managerName, before, path, managerName === 'regex' ? anchorManager : {});
+		assert.equal(extracted.deps.length, 1);
+		const [dep] = extracted.deps;
+		const config = await applyPackageRules({
+			...getConfig(),
+			...preset,
+			...extracted,
+			...dep,
+			packageName: dep.depName,
+			manager: managerName,
+			packageFile: path,
+		});
+		const result = (await lookupUpdates(config)).unwrap();
+		assert.ok(result.ok);
+		const update = result.val.updates.find(({ updateType }) => updateType === 'replacement');
+		assert.equal(update?.newName, newName);
+		assert.equal(update.newValue, 'v4');
+		assert.equal(update.newDigest, dep.currentDigest ? v4 : undefined);
 		assert.equal(
 			await doAutoReplace({ ...config, ...update, depIndex: 0 }, before, false),
-			before.replace(oldName, newName),
+			prefix + next + alias + '\r\n',
 		);
 	}
-
-	const composite = 'runs:\n  using: composite\n  steps:\n    - { uses: ' + oldName + '@release/v3 }\n';
-	const { config, result } = await resolveRename(composite, 'action.yml');
-	assert.equal(
-		await doAutoReplace({ ...config, ...result.updates[0], depIndex: 0 }, composite, false),
-		composite.replace(oldName, newName),
-	);
-	assert.deepEqual(requests, new Set(['v3', pin, 'release%2Fv3']));
+	assert.ok(lookups.filter(([name, ref]) => name === newName && ref === 'v4').length >= 2);
 });
 
-test('does not propose a rename when the destination ref cannot be looked up', async (t) => {
-	t.mock.method(getDatasourceFor('custom.kprint-check-ref').http, 'getJsonUnchecked', async (url) => {
-		assert.equal(String(url), 'https://api.github.com/repos/kjanat/kprint-check/commits/gone');
-		// GitHub's 404 error body has no commit SHA.
-		return { body: { message: 'Not Found' } };
-	});
-	const { result } = await resolveRename('jobs:\n  format:\n    steps:\n      - uses: ' + oldName + '@gone\n');
-	assert.deepEqual(result.updates, []);
-	assert.equal(result.warnings.length, 1);
-});
-
-test('limits the rename to real Actions steps and leaves other dependency rules alone', async () => {
-	const before = 'jobs:\n  format:\n    steps:\n      - run: |\n          uses: ' + oldName + '@v3\n';
-	assert.equal(await extractPackageFile('jsonata', before, path, renameManager), null);
-	assert.equal(
-		renameManager.managerFilePatterns.some((pattern) => matchRegexOrGlob('.mise.toml', pattern)),
-		false,
-	);
-	for (const [managerName, depType, packageName, datasource, enabled] of [
-		['github-actions', 'action', oldName, 'github-tags', false],
-		['custom.regex', 'action', oldName, 'github-digest', false],
-		['custom.regex', 'mise-tool', oldName, 'github-tags', true],
-		['github-actions', 'action', newName, 'github-tags', true],
-		['custom.jsonata', undefined, newName, 'custom.kprint-check-ref', false],
+test('the v4 Action migration does not match other regex dependencies', async () => {
+	for (const [managerName, depType, packageName] of [
+		['custom.regex', 'mise-tool', oldName],
+		['custom.regex', undefined, oldName],
+		['github-actions', 'workflow', oldName],
+		['github-actions', 'action', newName],
 	]) {
 		const config = await applyPackageRules({
 			...preset,
 			manager: managerName,
 			depType,
 			packageName,
-			datasource,
-			enabled: true,
+			datasource: 'github-tags',
 		});
 		assert.equal(config.replacementName, undefined);
-		assert.equal(config.enabled, enabled);
 	}
 });
