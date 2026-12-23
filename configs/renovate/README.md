@@ -52,7 +52,8 @@ start with the base and add its opt-ins directly:
 The base includes `config:recommended`, ignores the observed GitHub Actions
 and autofix.ci Git authors and adds `dependencies` and, where applicable,
 `dependencies: toolchain`. It leaves automerge and the general schedule alone. Wrangler has its own
-creation window (see below).
+creation window (see below). The base also imports `deno`, which bumps Deno
+dependency ranges to avoid no-op lockfile updates.
 Later presets and repository rules can refine earlier ones. Put general
 grouping first and narrower compatibility or safety rules last.
 
