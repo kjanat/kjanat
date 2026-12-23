@@ -1,0 +1,6 @@
+{
+	"description": "Bump Deno dependency ranges so Renovate refreshes the lockfile when a newer compatible version is available.",
+	"deno": {
+		"rangeStrategy": "bump"
+	}
+}
