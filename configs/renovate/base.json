@@ -3,7 +3,8 @@
 	"extends": [
 		"config:recommended",
 		"abandonments:recommended",
-		"./replacements"
+		"./replacements",
+		"./deno"
 	],
 	"dependencyDashboard": {
 		"autoclose": true,
