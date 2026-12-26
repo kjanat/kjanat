@@ -999,7 +999,7 @@
       ]
     },
     "plugin:cmakefmt": {
-      "$id": "https://release-assets.githubusercontent.com/github-production-release-asset/1275507787/224fbc72-daef-41b0-88b8-5b14dbf67eb4?sp=r&sv=2018-11-09&sr=b&spr=https&se=2026-12-24T16%3A10%3A48Z&rscd=attachment%3B+filename%3Dschema.json&rsct=application%2Foctet-stream&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2026-12-24T15%3A09%3A57Z&ske=2026-12-24T16%3A10%3A48Z&sks=b&skv=2018-11-09&sig=0soi%2FFNjWXlB17NCjKrunQb6kdgCuL%2FnLh%2BwNKM5fn4%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5ODEyNjExMywibmJmIjoxNzk4MTI1ODEzLCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.AYrzHMGaP2rcoohHrRMHqz-_n7EeHDIXMyRGeTvtZsY&response-content-disposition=attachment%3B%20filename%3Dschema.json&response-content-type=application%2Foctet-stream",
+      "$id": "https://plugins.dprint.dev/sargunv/dprint-cmakefmt/0.1.0/schema.json",
       "$defs": {
         "dprint-override": {
           "type": "object",
@@ -1009,7 +1009,7 @@
           ],
           "properties": {
             "cmakefmt": {
-              "$ref": "https://release-assets.githubusercontent.com/github-production-release-asset/1275507787/224fbc72-daef-41b0-88b8-5b14dbf67eb4?sp=r&sv=2018-11-09&sr=b&spr=https&se=2026-12-24T16%3A10%3A48Z&rscd=attachment%3B+filename%3Dschema.json&rsct=application%2Foctet-stream&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2026-12-24T15%3A09%3A57Z&ske=2026-12-24T16%3A10%3A48Z&sks=b&skv=2018-11-09&sig=0soi%2FFNjWXlB17NCjKrunQb6kdgCuL%2FnLh%2BwNKM5fn4%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5ODEyNjExMywibmJmIjoxNzk4MTI1ODEzLCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.AYrzHMGaP2rcoohHrRMHqz-_n7EeHDIXMyRGeTvtZsY&response-content-disposition=attachment%3B%20filename%3Dschema.json&response-content-type=application%2Foctet-stream#/properties/cmakefmt"
+              "$ref": "https://plugins.dprint.dev/sargunv/dprint-cmakefmt/0.1.0/schema.json#/properties/cmakefmt"
             },
             "embedded": {
               "description": "The plugins that format the code the plugin hands back to dprint for the files, by the code's file extension, in order. An empty array leaves that code as it is.",
@@ -1191,12 +1191,12 @@
               "description": "Overrides of a plugin's configuration, one or more.",
               "anyOf": [
                 {
-                  "$ref": "https://release-assets.githubusercontent.com/github-production-release-asset/1275507787/224fbc72-daef-41b0-88b8-5b14dbf67eb4?sp=r&sv=2018-11-09&sr=b&spr=https&se=2026-12-24T16%3A10%3A48Z&rscd=attachment%3B+filename%3Dschema.json&rsct=application%2Foctet-stream&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2026-12-24T15%3A09%3A57Z&ske=2026-12-24T16%3A10%3A48Z&sks=b&skv=2018-11-09&sig=0soi%2FFNjWXlB17NCjKrunQb6kdgCuL%2FnLh%2BwNKM5fn4%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5ODEyNjExMywibmJmIjoxNzk4MTI1ODEzLCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.AYrzHMGaP2rcoohHrRMHqz-_n7EeHDIXMyRGeTvtZsY&response-content-disposition=attachment%3B%20filename%3Dschema.json&response-content-type=application%2Foctet-stream#/$defs/dprint-override"
+                  "$ref": "https://plugins.dprint.dev/sargunv/dprint-cmakefmt/0.1.0/schema.json#/$defs/dprint-override"
                 },
                 {
                   "type": "array",
                   "items": {
-                    "$ref": "https://release-assets.githubusercontent.com/github-production-release-asset/1275507787/224fbc72-daef-41b0-88b8-5b14dbf67eb4?sp=r&sv=2018-11-09&sr=b&spr=https&se=2026-12-24T16%3A10%3A48Z&rscd=attachment%3B+filename%3Dschema.json&rsct=application%2Foctet-stream&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2026-12-24T15%3A09%3A57Z&ske=2026-12-24T16%3A10%3A48Z&sks=b&skv=2018-11-09&sig=0soi%2FFNjWXlB17NCjKrunQb6kdgCuL%2FnLh%2BwNKM5fn4%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5ODEyNjExMywibmJmIjoxNzk4MTI1ODEzLCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.AYrzHMGaP2rcoohHrRMHqz-_n7EeHDIXMyRGeTvtZsY&response-content-disposition=attachment%3B%20filename%3Dschema.json&response-content-type=application%2Foctet-stream#/$defs/dprint-override"
+                    "$ref": "https://plugins.dprint.dev/sargunv/dprint-cmakefmt/0.1.0/schema.json#/$defs/dprint-override"
                   }
                 }
               ]
@@ -10372,7 +10372,8 @@
           },
           "type": "object",
           "additionalProperties": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^\\.*[^./\\\\][^/\\\\]*$"
           }
         },
         "taggedTemplate.formatEmbedded": {
@@ -13272,12 +13273,12 @@
               "description": "Overrides of a plugin's configuration, one or more.",
               "anyOf": [
                 {
-                  "$ref": "https://release-assets.githubusercontent.com/github-production-release-asset/1275507787/224fbc72-daef-41b0-88b8-5b14dbf67eb4?sp=r&sv=2018-11-09&sr=b&spr=https&se=2026-12-24T16%3A10%3A48Z&rscd=attachment%3B+filename%3Dschema.json&rsct=application%2Foctet-stream&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2026-12-24T15%3A09%3A57Z&ske=2026-12-24T16%3A10%3A48Z&sks=b&skv=2018-11-09&sig=0soi%2FFNjWXlB17NCjKrunQb6kdgCuL%2FnLh%2BwNKM5fn4%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5ODEyNjExMywibmJmIjoxNzk4MTI1ODEzLCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.AYrzHMGaP2rcoohHrRMHqz-_n7EeHDIXMyRGeTvtZsY&response-content-disposition=attachment%3B%20filename%3Dschema.json&response-content-type=application%2Foctet-stream#/$defs/dprint-override"
+                  "$ref": "https://plugins.dprint.dev/sargunv/dprint-cmakefmt/0.1.0/schema.json#/$defs/dprint-override"
                 },
                 {
                   "type": "array",
                   "items": {
-                    "$ref": "https://release-assets.githubusercontent.com/github-production-release-asset/1275507787/224fbc72-daef-41b0-88b8-5b14dbf67eb4?sp=r&sv=2018-11-09&sr=b&spr=https&se=2026-12-24T16%3A10%3A48Z&rscd=attachment%3B+filename%3Dschema.json&rsct=application%2Foctet-stream&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2026-12-24T15%3A09%3A57Z&ske=2026-12-24T16%3A10%3A48Z&sks=b&skv=2018-11-09&sig=0soi%2FFNjWXlB17NCjKrunQb6kdgCuL%2FnLh%2BwNKM5fn4%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5ODEyNjExMywibmJmIjoxNzk4MTI1ODEzLCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.AYrzHMGaP2rcoohHrRMHqz-_n7EeHDIXMyRGeTvtZsY&response-content-disposition=attachment%3B%20filename%3Dschema.json&response-content-type=application%2Foctet-stream#/$defs/dprint-override"
+                    "$ref": "https://plugins.dprint.dev/sargunv/dprint-cmakefmt/0.1.0/schema.json#/$defs/dprint-override"
                   }
                 }
               ]
@@ -13290,7 +13291,7 @@
       },
       "allOf": [
         {
-          "$ref": "https://release-assets.githubusercontent.com/github-production-release-asset/1275507787/224fbc72-daef-41b0-88b8-5b14dbf67eb4?sp=r&sv=2018-11-09&sr=b&spr=https&se=2026-12-24T16%3A10%3A48Z&rscd=attachment%3B+filename%3Dschema.json&rsct=application%2Foctet-stream&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2026-12-24T15%3A09%3A57Z&ske=2026-12-24T16%3A10%3A48Z&sks=b&skv=2018-11-09&sig=0soi%2FFNjWXlB17NCjKrunQb6kdgCuL%2FnLh%2BwNKM5fn4%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5ODEyNjExMywibmJmIjoxNzk4MTI1ODEzLCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.AYrzHMGaP2rcoohHrRMHqz-_n7EeHDIXMyRGeTvtZsY&response-content-disposition=attachment%3B%20filename%3Dschema.json&response-content-type=application%2Foctet-stream"
+          "$ref": "https://plugins.dprint.dev/sargunv/dprint-cmakefmt/0.1.0/schema.json"
         }
       ]
     },
