@@ -18,6 +18,7 @@
 		"./toolchain-python",
 		"./typescript-tooling",
 		"./vite-docs",
+		"./fujo",
 		"./wasm-tooling",
 		"./wrangler",
 		"./major-approval",

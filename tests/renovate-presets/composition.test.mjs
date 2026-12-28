@@ -201,6 +201,26 @@ test('nice automerges the routine dev batch and keeps specialized and urgent upd
 	}
 });
 
+test('nice keeps Fujo crates together across release types and leaves security fixes separate', async () => {
+	const cargo = { manager: 'cargo', datasource: 'crate', depType: 'build-dependencies' };
+	for (const [name, updateType] of [
+		['fujo', 'major'],
+		['fujo-core', 'minor'],
+		['fujo-complete', 'patch'],
+	]) {
+		const dep = await lookup(nice, name, { ...cargo, updateType });
+		assert.equal(dep.groupName, 'Fujo');
+		assert.equal(dep.groupSingleUpdates, true);
+		assert.equal(dep.separateMajorMinor, false);
+		if (updateType === 'major') assert.equal(dep.dependencyDashboardApproval, true);
+	}
+	assert.notEqual((await lookup(nice, 'fujother', cargo)).groupName, 'Fujo');
+	assert.notEqual((await lookup(nice, 'fujo-core')).groupName, 'Fujo');
+	const urgent = await lookup(nice, 'fujo-core', { ...cargo, ...nice.vulnerabilityAlerts, isVulnerabilityAlert: true });
+	assert.equal(urgent.groupName, null);
+	assert.equal(urgent.automerge, false);
+});
+
 test('nice groups routine Go library updates and enables tidy for dependent modules', async () => {
 	assert.ok(nice.gomod.postUpdateOptions.includes('gomodTidyAll'));
 	for (const depType of ['require', 'indirect']) {
