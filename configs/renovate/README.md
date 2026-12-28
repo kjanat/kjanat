@@ -116,6 +116,7 @@ whatever Node release happens to be newest.
 | `toolchain-go`                                                          | Raises the `go` directive in `go.mod` to the `.0` release of each new Go version, in one `go-release` branch with the toolchain. Groups toolchain patch updates. |
 | `wrangler`                                                              | Batches routine Wrangler and first-party Workers tooling in the same daily window. Does not set a release age for peers.                                         |
 | `astro-cloudflare`, `typescript-tooling`, `vite-docs`, `wasm-tooling`   | Compatibility groups narrower than a generic dependency batch.                                                                                                   |
+| `fujo`                                                                  | Groups Cargo updates for `fujo` and `fujo-*` in one PR across release types. Included in `nice`.                                                                 |
 | `gomod-workspaces`                                                      | Keeps Go module updates together and tidies affected modules.                                                                                                    |
 | `release-assets`                                                        | Keeps automatic merge off for GitHub release-attachment updates. Load it after an automerge preset.                                                              |
 
