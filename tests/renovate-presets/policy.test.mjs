@@ -279,24 +279,27 @@ test('Wrangler waits for the newest pending release when its effective cooldown 
 	}
 });
 
-
 test('security fixes use a stable datasource branch across packages and version types', async () => {
 	const config = combine(getConfig(), base, weekly, cooldown, automerge, majors, security, {
 		semanticCommits: 'disabled',
-		packageRules: [{
-			matchManagers: ['gomod'],
-			groupName: 'Go libraries',
-			groupSlug: 'go-libraries',
-		}],
+		packageRules: [
+			{
+				matchManagers: ['gomod'],
+				groupName: 'Go libraries',
+				groupSlug: 'go-libraries',
+			},
+		],
 	});
 	const dep = (name, datasource, currentValue, newValue, updateType, isAlert = true) => ({
 		...fixture(name, { datasource, currentValue, currentVersion: currentValue }),
-		updates: [{
-			updateType,
-			newVersion: newValue,
-			newValue,
-			...(isAlert ? { isVulnerabilityAlert: true, force: config.vulnerabilityAlerts } : {}),
-		}],
+		updates: [
+			{
+				updateType,
+				newVersion: newValue,
+				newValue,
+				...(isAlert ? { isVulnerabilityAlert: true, force: config.vulnerabilityAlerts } : {}),
+			},
+		],
 	});
 	const prefix = 'go.opentelemetry.io/otel/exporters/otlp/';
 	const deps = [
@@ -305,17 +308,21 @@ test('security fixes use a stable datasource branch across packages and version 
 		dep(prefix + 'otlptrace/otlptracehttp', 'go', 'v1.47.0', 'v1.48.0', 'minor'),
 		dep('example.org/v2', 'go', 'v1.0.0', 'v2.0.0', 'major'),
 	];
-	const flatten = (goDeps) => flattenUpdates(config, {
-		gomod: [{ packageFile: 'traefikoracle/go.mod', deps: goDeps.map((d) => ({ ...d, manager: 'gomod' })) }],
-		bun: [{ packageFile: 'package.json', deps: [dep('example', 'npm', '1.0.0', '1.1.0', 'minor')] }],
-	});
+	const flatten = (goDeps) =>
+		flattenUpdates(config, {
+			gomod: [{ packageFile: 'traefikoracle/go.mod', deps: goDeps.map((d) => ({ ...d, manager: 'gomod' })) }],
+			bun: [{ packageFile: 'package.json', deps: [dep('example', 'npm', '1.0.0', '1.1.0', 'minor')] }],
+		});
 	const [single] = await flatten([deps[0]]);
 	assert.equal(single.branchName, 'renovate/go-security-updates');
 	assert.equal(single.groupSingleUpdates, true);
 	const proposals = await flatten([...deps, dep('example.org/ordinary', 'go', 'v1.0.0', 'v1.1.0', 'minor', false)]);
 	const alerts = proposals.filter((p) => p.isVulnerabilityAlert);
 	assert.equal(alerts.length, 5);
-	assert.deepEqual(new Set(alerts.map((p) => p.branchName)), new Set(['renovate/go-security-updates', 'renovate/npm-security-updates']));
+	assert.deepEqual(
+		new Set(alerts.map((p) => p.branchName)),
+		new Set(['renovate/go-security-updates', 'renovate/npm-security-updates']),
+	);
 	for (const alert of alerts) {
 		assert.equal(alert.automerge, false);
 		assert.equal(alert.dependencyDashboardApproval, false);
@@ -327,12 +334,19 @@ test('security fixes use a stable datasource branch across packages and version 
 
 test('security releases age for thirty minutes without blocking untimestamped fixes', async (t) => {
 	t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-30T00:29:59Z') });
-	const config = combine(getConfig(), weekly, cooldown, security, fixture('example', {
-		currentVersion: '1.0.0',
-		currentValue: '1.0.0',
-		isVulnerabilityAlert: true,
-		force: security.vulnerabilityAlerts,
-	}), security.vulnerabilityAlerts);
+	const config = combine(
+		getConfig(),
+		weekly,
+		cooldown,
+		security,
+		fixture('example', {
+			currentVersion: '1.0.0',
+			currentValue: '1.0.0',
+			isVulnerabilityAlert: true,
+			force: security.vulnerabilityAlerts,
+		}),
+		security.vulnerabilityAlerts,
+	);
 	const release = { version: '1.1.0', releaseTimestamp: '2026-12-30T00:00:00Z' };
 	const check = (candidate) => filterInternalChecks(config, npmVersioning, 'non-major', [candidate]);
 	assert.equal((await check(release)).pendingChecks, true);
