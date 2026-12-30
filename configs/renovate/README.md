@@ -21,7 +21,8 @@ anchored Beepboop actions. Existing refs stay as written.
 
 Routine updates get a Monday window and a 24-hour cooldown. The weekly non-breaking
 npm/Bun dev dependency batch can automerge after required checks pass. Majors need
-dashboard approval. Security fixes get separate, immediate PRs. Lockfile maintenance
+dashboard approval. Security fixes are batched by datasource in a dedicated PR,
+with a 30-minute release cooldown; they bypass the weekly window. Lockfile maintenance
 runs on Monday mornings and release attachments require review.
 
 Go, Node, Bun, pnpm and Python toolchains have their own groups. Numeric mise pins
@@ -143,6 +144,16 @@ other update buckets, incompatible releases and datasources without a usable
 timestamp do not all present that metadata. Keep vulnerability-alert scheduling
 and lockfile maintenance configurable, rather than inheriting the regular
 maintenance cadence by accident.
+
+The `security` preset uses one stable branch per datasource, including for a
+single update, so additional fixes discovered while that PR is open join it.
+The cooldown measures release age, not time since discovery of an advisory;
+releases without timestamps remain eligible. Different datasources have
+separate PRs, but related modules with different versions can share a PR.
+Security batches require manual merge. Do not override the cooldown locally
+unless necessary. Renovate cannot deduplicate PRs opened by Dependabot:
+keep Dependabot alerts enabled, but disable its automated update PRs where
+Renovate owns dependency updates.
 
 A Bun catalog can serve both production and development dependencies. Renovate
 cannot infer that every catalog entry is a dev dependency from the version

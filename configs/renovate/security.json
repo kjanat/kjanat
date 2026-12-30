@@ -1,28 +1,37 @@
 {
-	"description": "Open separate urgent security PRs without the normal cadence or cooldown, and leave the merge to maintainers.",
+	"description": "Batch urgent security updates by datasource, with a 30-minute release cooldown and manual merges outside the routine cadence.",
 	"osvVulnerabilityAlerts": true,
 	"vulnerabilityAlerts": {
 		"enabled": true,
 		"addLabels": [
+			"dependencies",
 			"security"
 		],
 		"automerge": false,
-		"groupName": null,
+		"groupName": "{{{datasource}}} security updates",
 		"schedule": [],
 		"dependencyDashboardApproval": false,
-		"minimumReleaseAge": null,
+		"minimumReleaseAge": "30 minutes",
 		"vulnerabilityFixStrategy": "highest",
 		"prCreation": "immediate",
-		"prConcurrentLimit": 0
+		"prConcurrentLimit": 0,
+		"groupSlug": "{{{datasource}}}-security-updates",
+		"groupSingleUpdates": true,
+		"separateMajorMinor": false,
+		"separateMultipleMajor": false,
+		"separateMinorPatch": false,
+		"separateMultipleMinor": false,
+		"minimumReleaseAgeBuffer": null,
+		"minimumReleaseAgeBehaviour": "timestamp-optional",
+		"internalChecksFilter": "strict",
+		"additionalBranchPrefix": ""
 	},
 	"packageRules": [
 		{
-			"description": "Keep urgent fixes separate from ordinary dependency groups.",
+			"description": "Keep explicitly marked security fixes out of automatic merges.",
 			"matchJsonata": [
 				"isVulnerabilityAlert = true"
 			],
-			"groupName": null,
-			"groupSlug": null,
 			"automerge": false
 		}
 	]
