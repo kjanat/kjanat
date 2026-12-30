@@ -185,14 +185,15 @@ test('Renovate does not flatten a superseded bump even if it is old enough for t
 
 	// Renovate merges the vulnerability-alert config before lookup. Test
 	// that it overrides the calendar/cooldown and survives flattening.
-	t.mock.timers.setTime(Date.parse('2026-12-13T22:05:00Z'));
-	const urgent = { ...config.vulnerabilityAlerts, isVulnerabilityAlert: true };
+	t.mock.timers.setTime(Date.parse('2026-12-13T22:30:00Z'));
+	const urgent = { isVulnerabilityAlert: true, force: config.vulnerabilityAlerts, ...config.vulnerabilityAlerts };
 	assert.equal(isScheduledNow(combine(config, urgent)), true);
 	const fixed = await check(releases, urgent);
 	assert.equal(fixed.release?.version, '1.2.0');
 	const [alert] = await flatten(fixed.release.version, ['1.3.0'], urgent);
 	assert.equal(alert.newVersion, '1.2.0');
-	assert.equal(alert.groupName, null);
+	assert.equal(alert.groupName, 'npm security updates');
+	assert.equal(alert.branchName, 'renovate/npm-security-updates');
 	assert.equal(alert.automerge, false);
 	assert.deepEqual(alert.addLabels, ['dependencies', 'security']);
 });
@@ -250,7 +251,7 @@ test('Wrangler gets a daily creation window but no age gate, even with weekly an
 	assert.equal(ordinary.pendingChecks, undefined);
 	assert.equal(ordinary.groupName, null);
 	assert.equal(isScheduledNow(ordinary), false);
-	assert.equal(urgent.minimumReleaseAge, null);
+	assert.equal(urgent.minimumReleaseAge, '30 minutes');
 	assert.equal(isScheduledNow(urgent), true);
 	assert.equal(urgent.automerge, false);
 });
@@ -276,4 +277,66 @@ test('Wrangler waits for the newest pending release when its effective cooldown 
 		});
 		assert.deepEqual(proposals, []);
 	}
+});
+
+
+test('security fixes use a stable datasource branch across packages and version types', async () => {
+	const config = combine(getConfig(), base, weekly, cooldown, automerge, majors, security, {
+		semanticCommits: 'disabled',
+		packageRules: [{
+			matchManagers: ['gomod'],
+			groupName: 'Go libraries',
+			groupSlug: 'go-libraries',
+		}],
+	});
+	const dep = (name, datasource, currentValue, newValue, updateType, isAlert = true) => ({
+		...fixture(name, { datasource, currentValue, currentVersion: currentValue }),
+		updates: [{
+			updateType,
+			newVersion: newValue,
+			newValue,
+			...(isAlert ? { isVulnerabilityAlert: true, force: config.vulnerabilityAlerts } : {}),
+		}],
+	});
+	const prefix = 'go.opentelemetry.io/otel/exporters/otlp/';
+	const deps = [
+		dep(prefix + 'otlplog/otlploghttp', 'go', 'v0.23.0', 'v0.24.0', 'minor'),
+		dep(prefix + 'otlplog/otlploggrpc', 'go', 'v0.23.0', 'v0.24.0', 'minor'),
+		dep(prefix + 'otlptrace/otlptracehttp', 'go', 'v1.47.0', 'v1.48.0', 'minor'),
+		dep('example.org/v2', 'go', 'v1.0.0', 'v2.0.0', 'major'),
+	];
+	const flatten = (goDeps) => flattenUpdates(config, {
+		gomod: [{ packageFile: 'traefikoracle/go.mod', deps: goDeps.map((d) => ({ ...d, manager: 'gomod' })) }],
+		bun: [{ packageFile: 'package.json', deps: [dep('example', 'npm', '1.0.0', '1.1.0', 'minor')] }],
+	});
+	const [single] = await flatten([deps[0]]);
+	assert.equal(single.branchName, 'renovate/go-security-updates');
+	assert.equal(single.groupSingleUpdates, true);
+	const proposals = await flatten([...deps, dep('example.org/ordinary', 'go', 'v1.0.0', 'v1.1.0', 'minor', false)]);
+	const alerts = proposals.filter((p) => p.isVulnerabilityAlert);
+	assert.equal(alerts.length, 5);
+	assert.deepEqual(new Set(alerts.map((p) => p.branchName)), new Set(['renovate/go-security-updates', 'renovate/npm-security-updates']));
+	for (const alert of alerts) {
+		assert.equal(alert.automerge, false);
+		assert.equal(alert.dependencyDashboardApproval, false);
+		assert.equal(alert.minimumReleaseAge, '30 minutes');
+	}
+	const ordinary = proposals.find((p) => !p.isVulnerabilityAlert);
+	assert.equal(ordinary.branchName, 'renovate/go-libraries');
+});
+
+test('security releases age for thirty minutes without blocking untimestamped fixes', async (t) => {
+	t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-30T00:29:59Z') });
+	const config = combine(getConfig(), weekly, cooldown, security, fixture('example', {
+		currentVersion: '1.0.0',
+		currentValue: '1.0.0',
+		isVulnerabilityAlert: true,
+		force: security.vulnerabilityAlerts,
+	}), security.vulnerabilityAlerts);
+	const release = { version: '1.1.0', releaseTimestamp: '2026-12-30T00:00:00Z' };
+	const check = (candidate) => filterInternalChecks(config, npmVersioning, 'non-major', [candidate]);
+	assert.equal((await check(release)).pendingChecks, true);
+	t.mock.timers.setTime(Date.parse('2026-12-30T00:30:00Z'));
+	assert.equal((await check(release)).pendingChecks, false);
+	assert.equal((await check({ version: '1.1.0' })).pendingChecks, false);
 });
